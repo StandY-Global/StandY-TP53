@@ -7,10 +7,8 @@ import streamlit.components.v1 as components
 
 st.set_page_config(page_title="StandY | TP53 Tumor Growth Simulator", page_icon="🧬", layout="wide")
 
-# Load 30-mutation NIH ClinVar dataset
 df = pd.read_csv("tp53_clinvar.csv")
 
-# Reference TP53 Exon 5-8 hotspot DNA segment
 WILD_TYPE_DNA = "ATGGAGGAGCCGCAGTCAGATCCTAGCGTCGAGCCCCCTCTGAGTCAGGAAACATTTTCAGACCTATGGAAACTACTTCCTGAAAACAACGTTCTGTCCCCCTTGCCGTCCCAAGCAATGGATGATTTGATGCTGTCCCCGGACGATATTGAACAATGGTTCACTGAAGACCCAGGTCCAGATGAAGCTCCCAGAATGCCAGAGGCTGCTCCCCCCGTGGCCCCTGCACCAGCAGCTCCTACACCGGCGGCCCCTGCACCAGCCCCCTCCTGGCCCCTGTCATCTTCTGTCCCTTCCCAGAAAACCTACCAGGGCAGCTACGGTTTCCGTCTGGGCTTCTTGCATTCTGGGACAGCCAAGTCTGTGACTTGCACGTACTCCCCTGCCCTCAACAAGATGTTTTGCCAACTGGCCAAGACCTGCCCTGTGCAGCTGTGGGTTGATTCCACACCCCCGCCCGGCACCCGCGTCCGCGCCATGGCCATCTACAAGCAGTCACAGCACATGACGGAGGTTGTGAGGCGCTGCCCCCACCATGAGCGCTGCTCAGATAGCGATGGTCTGGCCCCTCCTCAGCATCTTATCCGAGTGGAAGGAAATTTGCGTGTGGAGTATTTGGATGACAGAAACACTTTTCGACATAGTGTGGTGGTGCCCTATGAGCCGCCTGAGGTTGGCTCTGACTGTACCACCATCCACTACAACTACATGTGTAACAGTTCCTGCATGGGCGGCATGAACCGGAGGCCCATCCTCACCATCATCACACTGGAAGACTCCAGTGGTAATCTACTGGGACGGAACAGCTTTGAGGTGCGTGTTTGTGCCTGTCCTGGGAGAGACCGGCGCACAGAGGAAGAGAATCTCCGCAAGAAAGGGGAGCCTCACCACGAGCTGCCCCCAGGGAGCACTAAGCGAGCACTGCCCAACAACACCAGCTCCTCTCCCCAGCCAAAGAAGAAACCACTGGATGGAGAATATTTCACCCTTCAGATCCGTGGGCGTGAGCGCTTCGAGATGTTCCGAGAGCTGAATGAGGCCTTGGAACTCAAGGATGCCCAGGCTGGGAAGGAGCCAGGGGGGAGCAGGGCTCACTCCAGCCACCTGAAGTCCAAAAAGGGTCAGTCTACCTCCCGCCATAAAAAACTCATGTTCAAGACAGAAGGGCCTGACTCAGACTGA"
 
 DNA_MOTIFS = {
@@ -113,7 +111,7 @@ with tab1:
 
 with tab2:
     st.subheader("🧬 Interactive 3D Structure of p53 DNA-Binding Domain (PDB: 1TUP)")
-    st.write("Explore the real X-ray crystal structure of the human **p53 core domain** bound to DNA. Select any core-domain mutation to highlight the exact mutated amino acid residue in **red spheres**.")
+    st.write("Explore the real X-ray crystal structure of the human **p53 core domain** bound to DNA. Select any core-domain mutation to highlight the mutated amino acid residue in **red spheres**.")
 
     core_muts = df[df["Domain"] == "DNA-binding"]["Mutation"].tolist()
     mut_3d = st.selectbox("Highlight Mutated Residue on 3D p53 Structure:", core_muts, index=3)
@@ -122,12 +120,21 @@ with tab2:
 
     col3d_1, col3d_2 = st.columns([2, 1])
     with col3d_1:
-        view = py3Dmol.view(query="pdb:1TUP", width=700, height=480)
-        view.setStyle({"cartoon": {"color": "#4A90E2"}})
-        view.setStyle({"chain": ["E", "F"]}, {"cartoon": {"color": "#50E3C2"}})
-        view.addStyle({"chain": "B", "resi": resi_num}, {"sphere": {"color": "#FF2E2E", "radius": 2.2}})
-        view.zoomTo({"chain": "B", "resi": resi_num})
-        showmol(view, height=480, width=700)
+        html_3d = f"""
+        <script src="https://3dmol.org"></script>
+        <div id="viewer" style="width: 100%; height: 480px; position: relative; border-radius: 10px; overflow: hidden; border: 1px solid #ddd;"></div>
+        <script>
+            let viewer = $3Dmol.createViewer("viewer", {{backgroundColor: "white"}});
+            $3Dmol.download("pdb:1TUP", viewer, {{}}, function() {{
+                viewer.setStyle({{}}, {{cartoon: {{color: "#4A90E2"}}}});
+                viewer.setStyle({{chain: ["E", "F"]}}, {{cartoon: {{color: "#50E3C2"}}}});
+                viewer.addStyle({{chain: "B", resi: {resi_num}}}, {{sphere: {{color: "#FF2E2E", radius: 2.3}}}});
+                viewer.zoomTo({{chain: "B", resi: {resi_num}}});
+                viewer.render();
+            }});
+        </script>
+        """
+        components.html(html_3d, height=500)
 
     with col3d_2:
         info_3d = df[df["Mutation"] == mut_3d].iloc[0]
@@ -177,5 +184,3 @@ with tab3:
                 st.info("ℹ️ Sequence scanned. No known hotspot motif matched in the current reference window.")
 
 with tab4:
-    st.subheader("📋 Curated NIH ClinVar TP53 Dataset (30 Variants)")
-    st.dataframe(df, use_container_width=True)
