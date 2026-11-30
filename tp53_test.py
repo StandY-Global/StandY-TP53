@@ -186,7 +186,7 @@ with tab3:
                 det_row = df[df["Mutation"] == detected].iloc[0]
                 st.error(f"Mutation Detected: TP53 {detected} ({det_row['cDNA']}) - Status: {det_row['ClinVar_Status']}")
                 st.write(f"Impact: {det_row['Impact']} | Gompertz Growth Coefficient (a): {det_row['Growth_Rate_a']}")
-else:
+        else:
 st.success("Scan Complete: No pathogenic hotspot motif detected in the sequence.")
 with tab4:
 st.subheader("Multi-Variant Comparison & TCGA Clinical Cross-Validation")
