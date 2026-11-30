@@ -2,6 +2,9 @@ import streamlit as st
 import pandas as pd
 import numpy as np
 import math
+import re
+from stmol import showmol
+import py3Dmol
 
 st.set_page_config(page_title="StandY | TP53 Tumor Growth Simulator", page_icon="🧬", layout="wide")
 
@@ -22,9 +25,14 @@ DNA_MOTIFS = {
 }
 
 st.title("🧬 StandY: TP53 Mutation & Gompertz Tumor Growth Simulator")
-st.markdown("**Predictive Bioinformatics Platform Integrating NIH ClinVar Variants, Gompertz Modeling & In Silico Therapy**")
+st.markdown("**Predictive Bioinformatics Platform Integrating NIH ClinVar Variants, Gompertz Modeling, In Silico Therapy & 3D Structural Biology**")
 
-tab1, tab2, tab3 = st.tabs(["📊 ClinVar & Therapy Simulator", "🔬 Automated DNA Scanner", "📋 Full ClinVar Database"])
+tab1, tab2, tab3, tab4 = st.tabs([
+    "📊 ClinVar & Therapy Simulator",
+    "🧬 3D p53 Protein Viewer (PDB: 1TUP)",
+    "🔬 Automated DNA Scanner",
+    "📋 Full ClinVar Database"
+])
 
 with tab1:
     col1, col2 = st.columns([1, 2])
@@ -73,7 +81,6 @@ with tab1:
         v_norm = [v0 * math.exp((a_norm / b) * (1 - math.exp(-b * month))) for month in t]
 
         if therapy_on:
-            # Gompertz model with therapeutic decay factor k_drug
             a_treated = max(0.02, a_mut - k_drug)
             v_treated = [v0 * math.exp((a_treated / b) * (1 - math.exp(-b * month))) for month in t]
             chart_df = pd.DataFrame({
@@ -106,6 +113,32 @@ with tab1:
             m3.metric("Risk Multiplier", f"{v_mut[-1] / v_norm[-1]:.2f}x")
 
 with tab2:
+    st.subheader("🧬 Interactive 3D Structure of p53 DNA-Binding Domain (PDB: 1TUP)")
+    st.write("Explore the real X-ray crystal structure of the human **p53 core domain** bound to DNA. Select any core-domain mutation to highlight the exact mutated amino acid residue in **red spheres**.")
+
+    core_muts = df[df["Domain"] == "DNA-binding"]["Mutation"].tolist()
+    mut_3d = st.selectbox("Highlight Mutated Residue on 3D p53 Structure:", core_muts, index=3)
+    res_match = re.search(r"\d+", mut_3d)
+    resi_num = int(res_match.group()) if res_match else 175
+
+    col3d_1, col3d_2 = st.columns([2, 1])
+    with col3d_1:
+        view = py3Dmol.view(query="pdb:1TUP", width=700, height=480)
+        view.setStyle({"cartoon": {"color": "#4A90E2"}})
+        view.setStyle({"chain": ["E", "F"]}, {"cartoon": {"color": "#50E3C2"}})
+        view.addStyle({"chain": "B", "resi": resi_num}, {"sphere": {"color": "#FF2E2E", "radius": 2.2}})
+        view.zoomTo({"chain": "B", "resi": resi_num})
+        showmol(view, height=480, width=700)
+
+    with col3d_2:
+        info_3d = df[df["Mutation"] == mut_3d].iloc[0]
+        st.markdown(f"### Residue Position: `{resi_num}`")
+        st.write(f"**Variant:** `{mut_3d}` (`{info_3d['cDNA']}`)")
+        st.error(f"**Status:** {info_3d['ClinVar_Status']}")
+        st.info(f"**Structural Effect:** {info_3d['Impact']}")
+        st.caption("🔵 Blue: p53 Protein Core Domain | 🟢 Teal: Target DNA Double Helix | 🔴 Red Sphere: Mutated Amino Acid")
+
+with tab3:
     st.subheader("🔬 Automated TP53 FASTA / DNA Sequence Mutation Detector")
     st.write("Paste a patient's *TP53* DNA sequence below. StandY aligns it against the NCBI Wild-Type *TP53* coding sequence in O(n) linear time.")
 
@@ -144,6 +177,6 @@ with tab2:
             else:
                 st.info("ℹ️ Sequence scanned. No known hotspot motif matched in the current reference window.")
 
-with tab3:
+with tab4:
     st.subheader("📋 Curated NIH ClinVar TP53 Dataset (30 Variants)")
     st.dataframe(df, use_container_width=True)
