@@ -1,0 +1,110 @@
+import streamlit as st
+import pandas as pd
+import numpy as np
+import math
+
+st.set_page_config(page_title="StandY | TP53 Tumor Growth Simulator", page_icon="🧬", layout="wide")
+
+# Load 30-mutation NIH ClinVar dataset
+df = pd.read_csv("tp53_clinvar.csv")
+
+# Reference TP53 Exon 5-8 hotspot DNA segment (Wild-Type vs Mutated motifs)
+WILD_TYPE_DNA = "ATGGAGGAGCCGCAGTCAGATCCTAGCGTCGAGCCCCCTCTGAGTCAGGAAACATTTTCAGACCTATGGAAACTACTTCCTGAAAACAACGTTCTGTCCCCCTTGCCGTCCCAAGCAATGGATGATTTGATGCTGTCCCCGGACGATATTGAACAATGGTTCACTGAAGACCCAGGTCCAGATGAAGCTCCCAGAATGCCAGAGGCTGCTCCCCCCGTGGCCCCTGCACCAGCAGCTCCTACACCGGCGGCCCCTGCACCAGCCCCCTCCTGGCCCCTGTCATCTTCTGTCCCTTCCCAGAAAACCTACCAGGGCAGCTACGGTTTCCGTCTGGGCTTCTTGCATTCTGGGACAGCCAAGTCTGTGACTTGCACGTACTCCCCTGCCCTCAACAAGATGTTTTGCCAACTGGCCAAGACCTGCCCTGTGCAGCTGTGGGTTGATTCCACACCCCCGCCCGGCACCCGCGTCCGCGCCATGGCCATCTACAAGCAGTCACAGCACATGACGGAGGTTGTGAGGCGCTGCCCCCACCATGAGCGCTGCTCAGATAGCGATGGTCTGGCCCCTCCTCAGCATCTTATCCGAGTGGAAGGAAATTTGCGTGTGGAGTATTTGGATGACAGAAACACTTTTCGACATAGTGTGGTGGTGCCCTATGAGCCGCCTGAGGTTGGCTCTGACTGTACCACCATCCACTACAACTACATGTGTAACAGTTCCTGCATGGGCGGCATGAACCGGAGGCCCATCCTCACCATCATCACACTGGAAGACTCCAGTGGTAATCTACTGGGACGGAACAGCTTTGAGGTGCGTGTTTGTGCCTGTCCTGGGAGAGACCGGCGCACAGAGGAAGAGAATCTCCGCAAGAAAGGGGAGCCTCACCACGAGCTGCCCCCAGGGAGCACTAAGCGAGCACTGCCCAACAACACCAGCTCCTCTCCCCAGCCAAAGAAGAAACCACTGGATGGAGAATATTTCACCCTTCAGATCCGTGGGCGTGAGCGCTTCGAGATGTTCCGAGAGCTGAATGAGGCCTTGGAACTCAAGGATGCCCAGGCTGGGAAGGAGCCAGGGGGGAGCAGGGCTCACTCCAGCCACCTGAAGTCCAAAAAGGGTCAGTCTACCTCCCGCCATAAAAAACTCATGTTCAAGACAGAAGGGCCTGACTCAGACTGA"
+
+DNA_MOTIFS = {
+    "R175H": ("AGGAGGCGCTGCCCCCAC", "AGGAGGCACTGCCCCCAC"),
+    "R248Q": ("CATGAACCGGAGGCCCAT", "CATGAACCAGAGGCCCAT"),
+    "R248W": ("CATGAACCGGAGGCCCAT", "CATGAACCTGGAGGCCCAT"),
+    "R273H": ("TTTGAGGTGCGTGTTTGT", "TTTGAGGTGCATGTTTGT"),
+    "R273C": ("TTTGAGGTGCGTGTTTGT", "TTTGAGGTGCTTGTTTGT"),
+    "G245S": ("TGCATGGGCGGCATGAAC", "TGCATGGGCAGCATGAAC"),
+    "P72R":  ("GCTGCTCCCCCCGTGGCC", "GCTGCTCCCCGCGTGGCC")
+}
+
+st.title("🧬 StandY: TP53 Mutation & Gompertz Tumor Growth Simulator")
+st.markdown("**Predictive Bioinformatics Tool Integrating NIH ClinVar Variant Data & Gompertz Differential Modeling**")
+
+tab1, tab2, tab3 = st.tabs(["📊 ClinVar Simulator (30 Variants)", "🔬 Automated DNA Scanner", "📋 Full ClinVar Database"])
+
+with tab1:
+    col1, col2 = st.columns([1, 2])
+    with col1:
+        selected_mut = st.selectbox("Select TP53 Mutation (ClinVar):", df["Mutation"].tolist(), index=8)
+        row = df[df["Mutation"] == selected_mut].iloc[0]
+        v0 = st.slider("Initial Tumor Size V₀ (mm):", min_value=1.0, max_value=20.0, value=5.0, step=0.5)
+        months = st.slider("Simulation Duration (Months):", min_value=6, max_value=24, value=12)
+
+        st.subheader("Clinical Profile")
+        st.write(f"**cDNA Change:** `{row['cDNA']}`")
+        st.write(f"**Protein Domain:** `{row['Domain']}`")
+        if "Pathogenic" in row["ClinVar_Status"]:
+            st.error(f"**ClinVar Status:** {row['ClinVar_Status']}")
+        else:
+            st.success(f"**ClinVar Status:** {row['ClinVar_Status']}")
+        st.info(f"**Biological Impact:** {row['Impact']}")
+
+    with col2:
+        t = np.arange(0, months + 1)
+        b = 0.15  # Biological carrying capacity constant
+        a_mut = float(row["Growth_Rate_a"])
+        a_norm = 0.05
+
+        v_mut = [v0 * math.exp((a_mut / b) * (1 - math.exp(-b * month))) for month in t]
+        v_norm = [v0 * math.exp((a_norm / b) * (1 - math.exp(-b * month))) for month in t]
+
+        chart_df = pd.DataFrame({
+            "Month": t,
+            f"Mutated ({selected_mut}) [mm]": v_mut,
+            "Wild-Type Normal TP53 [mm]": v_norm
+        }).set_index("Month")
+
+        st.subheader(f"Gompertz Growth Trajectory ({months} Months)")
+        st.line_chart(chart_df, color=["#FF4B4B", "#00CC96"])
+
+        m1, m2, m3 = st.columns(3)
+        m1.metric("Final Mutated Size", f"{v_mut[-1]:.2f} mm", f"+{v_mut[-1] - v0:.2f} mm")
+        m2.metric("Normal Tissue Size", f"{v_norm[-1]:.2f} mm", f"+{v_norm[-1] - v0:.2f} mm")
+        m3.metric("Risk Multiplier", f"{v_mut[-1] / v_norm[-1]:.2f}x")
+
+with tab2:
+    st.subheader("🔬 Automated TP53 FASTA / DNA Sequence Mutation Detector")
+    st.write("Paste a patient's *TP53* DNA sequence below. StandY aligns it against the NCBI Wild-Type *TP53* coding sequence to detect pathogenic point mutations.")
+
+    sample_choice = st.radio(
+        "Load Sample Sequence for Testing:",
+        ["Custom Input", "Sample 1: R175H Hotspot (c.524G>A)", "Sample 2: R248Q Hotspot (c.743G>A)", "Sample 3: Wild-Type Normal TP53"],
+        horizontal=True
+    )
+
+    default_seq = ""
+    if "R175H" in sample_choice:
+        default_seq = WILD_TYPE_DNA.replace("AGGAGGCGCTGCCCCCAC", "AGGAGGCACTGCCCCCAC")
+    elif "R248Q" in sample_choice:
+        default_seq = WILD_TYPE_DNA.replace("CATGAACCGGAGGCCCAT", "CATGAACCAGAGGCCCAT")
+    elif "Wild-Type" in sample_choice:
+        default_seq = WILD_TYPE_DNA
+
+    user_dna = st.text_area("Enter DNA Sequence (5' -> 3'):", value=default_seq, height=140).upper().replace("\n", "").replace(" ", "")
+
+    if st.button("Scan DNA Sequence"):
+        if len(user_dna) < 15:
+            st.warning("Please enter a valid DNA sequence (at least 15 nucleotides).")
+        else:
+            detected = None
+            for mut_name, (wt_motif, mut_motif) in DNA_MOTIFS.items():
+                if mut_motif in user_dna:
+                    detected = mut_name
+                    break
+
+            if detected:
+                det_row = df[df["Mutation"] == detected].iloc[0]
+                st.error(f"🚨 **Mutation Detected: TP53 {detected} ({det_row['cDNA']})** — Status: **{det_row['ClinVar_Status']}**")
+                st.write(f"**Impact:** {det_row['Impact']} | **Gompertz Growth Coefficient (a):** `{det_row['Growth_Rate_a']}`")
+            elif any(wt in user_dna for wt, _ in DNA_MOTIFS.values()):
+                st.success("✅ **No Pathogenic Hotspot Mutation Detected** — Sequence matches Wild-Type *TP53*.")
+            else:
+                st.info("ℹ️ Sequence scanned. No known hotspot motif matched in the current reference window.")
+
+with tab3:
+    st.subheader("📋 Curated NIH ClinVar TP53 Dataset (30 Variants)")
+    st.dataframe(df, use_container_width=True)

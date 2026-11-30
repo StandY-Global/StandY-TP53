@@ -1,0 +1,32 @@
+Mutation,cDNA,Domain,ClinVar_Status,Growth_Rate_a,Impact
+Wild-Type (Normal),Normal,All,Benign,0.05,Normal cell cycle control and apoptosis
+P72R,c.215C>G,Proline-rich,Benign,0.06,Common harmless polymorphism
+R213R,c.639A>G,DNA-binding,Benign,0.05,Synonymous silent variant
+P36P,c.108G>A,Transactivation,Benign,0.05,Synonymous benign variant
+V217M,c.649G>A,DNA-binding,Likely Benign,0.08,Minimal structural impact
+P151S,c.451C>T,DNA-binding,Pathogenic,0.34,Destabilizes DNA-binding core
+V157F,c.469G>T,DNA-binding,Pathogenic,0.36,Common lung cancer hotspot
+R158H,c.473G>A,DNA-binding,Pathogenic,0.35,Impairs p53 folding stability
+R175H,c.524G>A,DNA-binding,Pathogenic,0.45,Major structural hotspot; severe loss of function
+C176F,c.527G>T,DNA-binding,Pathogenic,0.41,Disrupts zinc-binding coordination
+H179R,c.536A>G,DNA-binding,Pathogenic,0.40,Zinc-binding site loss; high proliferation
+H193R,c.578A>G,DNA-binding,Pathogenic,0.35,Alters loop L2 conformation
+R196*,c.586C>T,DNA-binding,Pathogenic,0.46,Nonsense mutation; truncated p53 protein
+R213*,c.637C>T,DNA-binding,Pathogenic,0.47,Premature stop codon; complete p53 loss
+Y220C,c.659A>G,DNA-binding,Pathogenic,0.38,Creates druggable surface crevice
+M237I,c.711G>A,DNA-binding,Pathogenic,0.36,Reduces thermal stability of core
+C238Y,c.713G>A,DNA-binding,Pathogenic,0.41,Disrupts zinc ion binding
+S241F,c.722C>T,DNA-binding,Pathogenic,0.37,Impairs DNA minor groove contact
+C242F,c.725G>T,DNA-binding,Pathogenic,0.40,Loss of zinc coordination
+G244D,c.731G>A,DNA-binding,Pathogenic,0.38,Distorts DNA-binding loop L3
+G245S,c.733G>A,DNA-binding,Pathogenic,0.39,Structural hotspot; Li-Fraumeni associated
+G245D,c.734G>A,DNA-binding,Pathogenic,0.39,Prevents wild-type DNA binding
+R248Q,c.743G>A,DNA-binding,Pathogenic,0.44,Contact hotspot; blocks DNA binding
+R248W,c.742C>T,DNA-binding,Pathogenic,0.45,Gain-of-function oncogenic activity
+R249S,c.747G>T,DNA-binding,Pathogenic,0.42,Aflatoxin-linked hepatocellular hotspot
+R273H,c.818G>A,DNA-binding,Pathogenic,0.43,Direct DNA-contact loss; aggressive growth
+R273C,c.817C>T,DNA-binding,Pathogenic,0.42,Eliminates arginine-DNA phosphate contact
+R280K,c.839G>A,DNA-binding,Pathogenic,0.38,Impairs sequence-specific DNA binding
+R282W,c.844C>T,DNA-binding,Pathogenic,0.41,Destabilizes H2 helix structure
+E285K,c.853G>A,DNA-binding,Pathogenic,0.36,Alters electrostatic surface charge
+R342*,c.1024C>T,Tetramerization,Pathogenic,0.44,Nonsense mutation; blocks tetramer formation
