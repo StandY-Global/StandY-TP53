@@ -186,13 +186,13 @@ with tab3:
                     break
 
             if detected:
-det_row = df[df["Mutation"] == detected].iloc[0]
-st.error(f"🚨 Mutation Detected: TP53 {detected} ({det_row['cDNA']}) — Status: {det_row['ClinVar_Status']}")
-st.write(f"Impact: {det_row['Impact']} | Gompertz Growth Coefficient (a): {det_row['Growth_Rate_a']}")
+                det_row = df[df["Mutation"] == detected].iloc[0]
+                st.error(f"🚨 Mutation Detected: TP53 {detected} ({det_row['cDNA']}) — Status: {det_row['ClinVar_Status']}")
+                st.write(f"Impact: {det_row['Impact']} | Gompertz Growth Coefficient (a): {det_row['Growth_Rate_a']}")
             elif any(wt in user_dna for wt, _ in DNA_MOTIFS.values()):
-st.success("✅ No Pathogenic Hotspot Mutation Detected — Sequence matches Wild-Type TP53.")
+                st.success("✅ No Pathogenic Hotspot Mutation Detected — Sequence matches Wild-Type TP53.")
             else:
-st.info("ℹ️ Sequence scanned. No known hotspot motif matched in the current reference window.")
+                st.info("ℹ️ Sequence scanned. No known hotspot motif matched in the current reference window.")
 with tab4:
 st.subheader("📈 Multi-Variant Comparison & TCGA Clinical Cross-Validation")
 selected_multi = st.multiselect(
