@@ -3,8 +3,7 @@ import pandas as pd
 import numpy as np
 import math
 import re
-from stmol import showmol
-import py3Dmol
+import streamlit.components.v1 as components
 
 st.set_page_config(page_title="StandY | TP53 Tumor Growth Simulator", page_icon="🧬", layout="wide")
 
