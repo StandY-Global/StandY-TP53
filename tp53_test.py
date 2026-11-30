@@ -7,10 +7,8 @@ import streamlit.components.v1 as components
 
 st.set_page_config(page_title="StandY | TP53 Tumor Growth Simulator", page_icon="🧬", layout="wide")
 
-# Load 30-mutation NIH ClinVar dataset
 df = pd.read_csv("tp53_clinvar.csv")
 
-# Reference TP53 Exon 5-8 hotspot DNA segment
 WILD_TYPE_DNA = "ATGGAGGAGCCGCAGTCAGATCCTAGCGTCGAGCCCCCTCTGAGTCAGGAAACATTTTCAGACCTATGGAAACTACTTCCTGAAAACAACGTTCTGTCCCCCTTGCCGTCCCAAGCAATGGATGATTTGATGCTGTCCCCGGACGATATTGAACAATGGTTCACTGAAGACCCAGGTCCAGATGAAGCTCCCAGAATGCCAGAGGCTGCTCCCCCCGTGGCCCCTGCACCAGCAGCTCCTACACCGGCGGCCCCTGCACCAGCCCCCTCCTGGCCCCTGTCATCTTCTGTCCCTTCCCAGAAAACCTACCAGGGCAGCTACGGTTTCCGTCTGGGCTTCTTGCATTCTGGGACAGCCAAGTCTGTGACTTGCACGTACTCCCCTGCCCTCAACAAGATGTTTTGCCAACTGGCCAAGACCTGCCCTGTGCAGCTGTGGGTTGATTCCACACCCCCGCCCGGCACCCGCGTCCGCGCCATGGCCATCTACAAGCAGTCACAGCACATGACGGAGGTTGTGAGGCGCTGCCCCCACCATGAGCGCTGCTCAGATAGCGATGGTCTGGCCCCTCCTCAGCATCTTATCCGAGTGGAAGGAAATTTGCGTGTGGAGTATTTGGATGACAGAAACACTTTTCGACATAGTGTGGTGGTGCCCTATGAGCCGCCTGAGGTTGGCTCTGACTGTACCACCATCCACTACAACTACATGTGTAACAGTTCCTGCATGGGCGGCATGAACCGGAGGCCCATCCTCACCATCATCACACTGGAAGACTCCAGTGGTAATCTACTGGGACGGAACAGCTTTGAGGTGCGTGTTTGTGCCTGTCCTGGGAGAGACCGGCGCACAGAGGAAGAGAATCTCCGCAAGAAAGGGGAGCCTCACCACGAGCTGCCCCCAGGGAGCACTAAGCGAGCACTGCCCAACAACACCAGCTCCTCTCCCCAGCCAAAGAAGAAACCACTGGATGGAGAATATTTCACCCTTCAGATCCGTGGGCGTGAGCGCTTCGAGATGTTCCGAGAGCTGAATGAGGCCTTGGAACTCAAGGATGCCCAGGCTGGGAAGGAGCCAGGGGGGAGCAGGGCTCACTCCAGCCACCTGAAGTCCAAAAAGGGTCAGTCTACCTCCCGCCATAAAAAACTCATGTTCAAGACAGAAGGGCCTGACTCAGACTGA"
 
 DNA_MOTIFS = {
@@ -23,27 +21,27 @@ DNA_MOTIFS = {
     "P72R":  ("GCTGCTCCCCCCGTGGCC", "GCTGCTCCCCGCGTGGCC")
 }
 
-st.title("🧬 StandY: TP53 Mutation & Gompertz Tumor Growth Simulator")
+st.title("StandY: TP53 Mutation & Gompertz Tumor Growth Simulator")
 st.markdown("**Predictive Bioinformatics Platform Integrating NIH ClinVar, TCGA Validation, Gompertz Modeling, In Silico Therapy & 3D Structural Biology**")
 
 tab1, tab2, tab3, tab4, tab5 = st.tabs([
-    "📊 ClinVar & Therapy Simulator",
-    "🧬 3D p53 Protein Viewer (PDB: 1TUP)",
-    "🔬 Automated DNA Scanner",
-    "📈 TCGA Validation & Multi-Compare",
-    "📋 Full ClinVar Database"
+    "ClinVar & Therapy Simulator",
+    "3D p53 Protein Viewer (PDB: 1TUP)",
+    "Automated DNA Scanner",
+    "TCGA Validation & Multi-Compare",
+    "Full ClinVar Database"
 ])
 
 with tab1:
-    col1, col2 = st.columns([1, 2])
+    col1, col2 = st.columns([1, 1.5])
     with col1:
         selected_mut = st.selectbox("Select TP53 Mutation (ClinVar):", df["Mutation"].tolist(), index=8)
         row = df[df["Mutation"] == selected_mut].iloc[0]
-        v0 = st.slider("Initial Tumor Size V₀ (mm):", min_value=1.0, max_value=20.0, value=5.0, step=0.5)
+        v0 = st.slider("Initial Tumor Size V0 (mm):", min_value=1.0, max_value=20.0, value=5.0, step=0.5)
         months = st.slider("Simulation Duration (Months):", min_value=6, max_value=24, value=12)
 
         st.divider()
-        therapy_on = st.checkbox("💊 Enable In Silico Targeted Therapy", value=True)
+        therapy_on = st.checkbox("Enable In Silico Targeted Therapy", value=True)
         k_drug = 0.0
         if therapy_on:
             drug_type = st.selectbox(
@@ -61,7 +59,7 @@ with tab1:
             else:
                 k_drug = 0.28
             if selected_mut == "Y220C" and "0.22" in drug_type:
-                st.success("🎯 Optimal Match: Rezatapopt selectively stabilizes the Y220C pocket!")
+                st.success("Optimal Match: Rezatapopt selectively stabilizes the Y220C pocket!")
 
         st.subheader("Clinical Profile")
         st.write(f"**cDNA Change:** `{row['cDNA']}` | **Domain:** `{row['Domain']}`")
@@ -113,15 +111,15 @@ with tab1:
             m3.metric("Risk Multiplier", f"{v_mut[-1] / v_norm[-1]:.2f}x")
 
 with tab2:
-    st.subheader("🧬 Interactive 3D Structure of p53 DNA-Binding Domain (PDB: 1TUP)")
-    st.write("Explore the real X-ray crystal structure of the human **p53 core domain** bound to DNA. Select any core-domain mutation to highlight the mutated amino acid residue in **red spheres**.")
+    st.subheader("Interactive 3D Structure of p53 DNA-Binding Domain (PDB: 1TUP)")
+    st.write("Explore the real X-ray crystal structure of the human p53 core domain bound to DNA. Select any core-domain mutation to highlight the mutated amino acid residue in red spheres.")
 
     core_muts = df[df["Domain"] == "DNA-binding"]["Mutation"].tolist()
     mut_3d = st.selectbox("Highlight Mutated Residue on 3D p53 Structure:", core_muts, index=3)
     res_match = re.search(r"\d+", mut_3d)
     resi_num = int(res_match.group()) if res_match else 175
 
-    col3d_1, col3d_2 = st.columns([2, 1])
+    col3d_1, col3d_2 = st.columns([1.8, 1])
     with col3d_1:
         html_3d = f"""
         <div id="viewer" style="width: 100%; height: 480px; position: relative; border-radius: 10px; overflow: hidden; border: 1px solid #ddd; background: #ffffff;"></div>
@@ -153,11 +151,11 @@ with tab2:
         else:
             st.success(f"**Status:** {info_3d['ClinVar_Status']}")
         st.info(f"**Structural Effect:** {info_3d['Impact']}")
-        st.caption("🔵 Blue: p53 Protein Core Domain | 🟢 Teal: Target DNA Double Helix | 🔴 Red Sphere: Mutated Amino Acid")
+        st.caption("Blue: p53 Protein Core Domain | Teal: Target DNA Double Helix | Red Sphere: Mutated Amino Acid")
 
 with tab3:
-    st.subheader("🔬 Automated TP53 FASTA / DNA Sequence Mutation Detector")
-    st.write("Paste a patient's *TP53* DNA sequence below. StandY aligns it against the NCBI Wild-Type *TP53* coding sequence in O(n) linear time.")
+    st.subheader("Automated TP53 FASTA / DNA Sequence Mutation Detector")
+    st.write("Paste a patient's TP53 DNA sequence below. StandY aligns it against the NCBI Wild-Type TP53 coding sequence in O(n) linear time.")
 
     sample_choice = st.radio(
         "Load Sample Sequence for Testing:",
@@ -187,14 +185,14 @@ with tab3:
 
             if detected:
                 det_row = df[df["Mutation"] == detected].iloc[0]
-                st.error(f"🚨 Mutation Detected: TP53 {detected} ({det_row['cDNA']}) — Status: {det_row['ClinVar_Status']}")
-                st.write(f"Impact: {det_row['Impact']} | Gompertz Growth Coefficient (a): {det_row['Growth_Rate_a']}")
-            elif any(wt in user_dna for wt, _ in DNA_MOTIFS.values()):
-                st.success("✅ No Pathogenic Hotspot Mutation Detected — Sequence matches Wild-Type TP53.")
-            else:
-                st.info("ℹ️ Sequence scanned. No known hotspot motif matched in the current reference window.")
+                st.error(f"Mutation Detected: TP53 {detected} ({det_row['cDNA']}) - Status: {det_row['ClinVar_Status']}")
+st.write(f"Impact: {det_row['Impact']} | Gompertz Growth Coefficient (a): {det_row['Growth_Rate_a']}")
+elif any(wt in user_dna for wt, _ in DNA_MOTIFS.values()):
+st.success("No Pathogenic Hotspot Mutation Detected - Sequence matches Wild-Type TP53.")
+else:
+st.info("Sequence scanned. No known hotspot motif matched in the current reference window.")
 with tab4:
-st.subheader("📈 Multi-Variant Comparison & TCGA Clinical Cross-Validation")
+st.subheader("Multi-Variant Comparison & TCGA Clinical Cross-Validation")
 selected_multi = st.multiselect(
 "Select Multiple TP53 Variants to Compare Simultaneously:",
 df["Mutation"].tolist(),
@@ -212,13 +210,13 @@ comp_df = pd.DataFrame(comp_data).set_index("Month")
 st.line_chart(comp_df)
 csv_export = comp_df.to_csv().encode("utf-8")
 st.download_button(
-label="📥 Download Simulation Report (CSV)",
+label="Download Simulation Report (CSV)",
 data=csv_export,
 file_name="StandY_MultiVariant_Report.csv",
 mime="text/csv"
 )
 st.divider()
-st.subheader("🔬 Cross-Validation Against TCGA / cBioPortal Clinical Cohort Data")
+st.subheader("Cross-Validation Against TCGA / cBioPortal Clinical Cohort Data")
 tcga_df = pd.DataFrame({
 "Hotspot Variant": ["P72R (Benign)", "Y220C", "G245S", "R249S", "R273H", "R248Q", "R175H"],
 "StandY Predicted 12-Mo Size (mm)": [6.96, 46.84, 50.06, 61.18, 65.41, 70.01, 74.98],
@@ -226,12 +224,12 @@ tcga_df = pd.DataFrame({
 })
 corr_matrix = np.corrcoef(tcga_df["StandY Predicted 12-Mo Size (mm)"], tcga_df["TCGA Observed Progression Index"])
 r_squared = corr_matrix[0, 1] ** 2
-c_val1, c_val2 = st.columns([2, 1])
+c_val1, c_val2 = st.columns([1.2, 1])
 with c_val1:
 st.dataframe(tcga_df, use_container_width=True)
 with c_val2:
-st.metric("Model Validation (R² Score)", f"{r_squared:.4f}", "High Clinical Concordance")
+st.metric("Model Validation (R2 Score)", f"{r_squared:.4f}", "High Clinical Concordance")
 st.success(f"StandY's Gompertz predictions explain {r_squared*100:.1f}% of variance in observed TCGA clinical progression metrics.")
 with tab5:
-st.subheader("📋 Curated NIH ClinVar TP53 Dataset (30 Variants)")
+st.subheader("Curated NIH ClinVar TP53 Dataset (30 Variants)")
 st.dataframe(df, use_container_width=True)
