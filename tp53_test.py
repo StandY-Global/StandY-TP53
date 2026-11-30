@@ -173,25 +173,24 @@ with tab3:
 
     user_dna = st.text_area("Enter DNA Sequence (5' -> 3'):", value=default_seq, height=140).upper().replace("\n", "").replace(" ", "")
 
-     if st.button("Scan DNA Sequence"):
-            if len(user_dna) < 15:
-                st.warning("Please enter a valid DNA sequence (at least 15 nucleotides).")
-            else:
-                detected = None
-                for mut_name, pair in DNA_MOTIFS.items():
-                    if pair[1] in user_dna:
-                        detected = mut_name
-                        break
-                if detected:
-                    det_row = df[df["Mutation"] == detected].iloc[0]
-                    st.error(f"Mutation Detected: TP53 {detected} ({det_row['cDNA']}) - Status: {det_row['ClinVar_Status']}")
-                    st.write(f"Impact: {det_row['Impact']} | Gompertz Growth Coefficient (a): {det_row['Growth_Rate_a']}")
-                else:
-                    st.success("Scan Complete: No pathogenic hotspot motif detected in the sequence.")
-
+    if st.button("Scan DNA Sequence"):
+        if len(user_dna) < 15:
+            st.warning("Please enter a valid DNA sequence (at least 15 nucleotides).")
+        else:
+            detected = None
+            for mut_name, pair in DNA_MOTIFS.items():
+                if pair[1] in user_dna:
+                    detected = mut_name
+                    break
+            if detected:
+                det_row = df[df["Mutation"] == detected].iloc[0]
+                st.error(f"Mutation Detected: TP53 {detected} ({det_row['cDNA']}) - Status: {det_row['ClinVar_Status']}")
+                st.write(f"Impact: {det_row['Impact']} | Gompertz Growth Coefficient (a): {det_row['Growth_Rate_a']}")
+else:
+st.success("Scan Complete: No pathogenic hotspot motif detected in the sequence.")
 with tab4:
-    st.subheader("Multi-Variant Comparison & TCGA Clinical Cross-Validation")
-    selected_multi = st.multiselect(
+st.subheader("Multi-Variant Comparison & TCGA Clinical Cross-Validation")
+selected_multi = st.multiselect(
 "Select Multiple TP53 Variants to Compare Simultaneously:",
 df["Mutation"].tolist(),
 default=["Wild-Type (Normal)", "Y220C", "R273H", "R175H"]
@@ -231,4 +230,3 @@ st.success(f"StandY's Gompertz predictions explain {r_squared*100:.1f}% of varia
 with tab5:
 st.subheader("Curated NIH ClinVar TP53 Dataset (30 Variants)")
 st.dataframe(df, use_container_width=True)
-
