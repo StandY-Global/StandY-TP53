@@ -233,3 +233,4 @@ st.success(f"StandY's Gompertz predictions explain {r_squared*100:.1f}% of varia
 with tab5:
 st.subheader("Curated NIH ClinVar TP53 Dataset (30 Variants)")
 st.dataframe(df, use_container_width=True)
+
