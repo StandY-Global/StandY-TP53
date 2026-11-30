@@ -184,3 +184,5 @@ with tab3:
                 st.info("ℹ️ Sequence scanned. No known hotspot motif matched in the current reference window.")
 
 with tab4:
+    st.subheader("📋 Currated NIH ClinVar TP53 Dataset (30 variants)")
+    st.dataframe(df, use_container_width=True)
