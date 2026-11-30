@@ -8,7 +8,7 @@ st.set_page_config(page_title="StandY | TP53 Tumor Growth Simulator", page_icon=
 # Load 30-mutation NIH ClinVar dataset
 df = pd.read_csv("tp53_clinvar.csv")
 
-# Reference TP53 Exon 5-8 hotspot DNA segment (Wild-Type vs Mutated motifs)
+# Reference TP53 Exon 5-8 hotspot DNA segment
 WILD_TYPE_DNA = "ATGGAGGAGCCGCAGTCAGATCCTAGCGTCGAGCCCCCTCTGAGTCAGGAAACATTTTCAGACCTATGGAAACTACTTCCTGAAAACAACGTTCTGTCCCCCTTGCCGTCCCAAGCAATGGATGATTTGATGCTGTCCCCGGACGATATTGAACAATGGTTCACTGAAGACCCAGGTCCAGATGAAGCTCCCAGAATGCCAGAGGCTGCTCCCCCCGTGGCCCCTGCACCAGCAGCTCCTACACCGGCGGCCCCTGCACCAGCCCCCTCCTGGCCCCTGTCATCTTCTGTCCCTTCCCAGAAAACCTACCAGGGCAGCTACGGTTTCCGTCTGGGCTTCTTGCATTCTGGGACAGCCAAGTCTGTGACTTGCACGTACTCCCCTGCCCTCAACAAGATGTTTTGCCAACTGGCCAAGACCTGCCCTGTGCAGCTGTGGGTTGATTCCACACCCCCGCCCGGCACCCGCGTCCGCGCCATGGCCATCTACAAGCAGTCACAGCACATGACGGAGGTTGTGAGGCGCTGCCCCCACCATGAGCGCTGCTCAGATAGCGATGGTCTGGCCCCTCCTCAGCATCTTATCCGAGTGGAAGGAAATTTGCGTGTGGAGTATTTGGATGACAGAAACACTTTTCGACATAGTGTGGTGGTGCCCTATGAGCCGCCTGAGGTTGGCTCTGACTGTACCACCATCCACTACAACTACATGTGTAACAGTTCCTGCATGGGCGGCATGAACCGGAGGCCCATCCTCACCATCATCACACTGGAAGACTCCAGTGGTAATCTACTGGGACGGAACAGCTTTGAGGTGCGTGTTTGTGCCTGTCCTGGGAGAGACCGGCGCACAGAGGAAGAGAATCTCCGCAAGAAAGGGGAGCCTCACCACGAGCTGCCCCCAGGGAGCACTAAGCGAGCACTGCCCAACAACACCAGCTCCTCTCCCCAGCCAAAGAAGAAACCACTGGATGGAGAATATTTCACCCTTCAGATCCGTGGGCGTGAGCGCTTCGAGATGTTCCGAGAGCTGAATGAGGCCTTGGAACTCAAGGATGCCCAGGCTGGGAAGGAGCCAGGGGGGAGCAGGGCTCACTCCAGCCACCTGAAGTCCAAAAAGGGTCAGTCTACCTCCCGCCATAAAAAACTCATGTTCAAGACAGAAGGGCCTGACTCAGACTGA"
 
 DNA_MOTIFS = {
@@ -22,9 +22,9 @@ DNA_MOTIFS = {
 }
 
 st.title("🧬 StandY: TP53 Mutation & Gompertz Tumor Growth Simulator")
-st.markdown("**Predictive Bioinformatics Tool Integrating NIH ClinVar Variant Data & Gompertz Differential Modeling**")
+st.markdown("**Predictive Bioinformatics Platform Integrating NIH ClinVar Variants, Gompertz Modeling & In Silico Therapy**")
 
-tab1, tab2, tab3 = st.tabs(["📊 ClinVar Simulator (30 Variants)", "🔬 Automated DNA Scanner", "📋 Full ClinVar Database"])
+tab1, tab2, tab3 = st.tabs(["📊 ClinVar & Therapy Simulator", "🔬 Automated DNA Scanner", "📋 Full ClinVar Database"])
 
 with tab1:
     col1, col2 = st.columns([1, 2])
@@ -34,9 +34,29 @@ with tab1:
         v0 = st.slider("Initial Tumor Size V₀ (mm):", min_value=1.0, max_value=20.0, value=5.0, step=0.5)
         months = st.slider("Simulation Duration (Months):", min_value=6, max_value=24, value=12)
 
+        st.divider()
+        therapy_on = st.checkbox("💊 Enable In Silico Targeted Therapy", value=True)
+        k_drug = 0.0
+        if therapy_on:
+            drug_type = st.selectbox(
+                "Select Therapeutic Agent:",
+                [
+                    "Standard p53-MDM2 Inhibitor (k_drug = 0.14)",
+                    "Y220C Mutant Reactivator / Rezatapopt (k_drug = 0.22)",
+                    "High-Dose Combination Therapy (k_drug = 0.28)"
+                ]
+            )
+            if "0.14" in drug_type:
+                k_drug = 0.14
+            elif "0.22" in drug_type:
+                k_drug = 0.22
+            else:
+                k_drug = 0.28
+            if selected_mut == "Y220C" and "0.22" in drug_type:
+                st.success("🎯 Optimal Match: Rezatapopt selectively stabilizes the Y220C pocket!")
+
         st.subheader("Clinical Profile")
-        st.write(f"**cDNA Change:** `{row['cDNA']}`")
-        st.write(f"**Protein Domain:** `{row['Domain']}`")
+        st.write(f"**cDNA Change:** `{row['cDNA']}` | **Domain:** `{row['Domain']}`")
         if "Pathogenic" in row["ClinVar_Status"]:
             st.error(f"**ClinVar Status:** {row['ClinVar_Status']}")
         else:
@@ -45,30 +65,49 @@ with tab1:
 
     with col2:
         t = np.arange(0, months + 1)
-        b = 0.15  # Biological carrying capacity constant
+        b = 0.15
         a_mut = float(row["Growth_Rate_a"])
         a_norm = 0.05
 
         v_mut = [v0 * math.exp((a_mut / b) * (1 - math.exp(-b * month))) for month in t]
         v_norm = [v0 * math.exp((a_norm / b) * (1 - math.exp(-b * month))) for month in t]
 
-        chart_df = pd.DataFrame({
-            "Month": t,
-            f"Mutated ({selected_mut}) [mm]": v_mut,
-            "Wild-Type Normal TP53 [mm]": v_norm
-        }).set_index("Month")
+        if therapy_on:
+            # Gompertz model with therapeutic decay factor k_drug
+            a_treated = max(0.02, a_mut - k_drug)
+            v_treated = [v0 * math.exp((a_treated / b) * (1 - math.exp(-b * month))) for month in t]
+            chart_df = pd.DataFrame({
+                "Month": t,
+                f"1. Untreated ({selected_mut}) [mm]": v_mut,
+                f"2. With Therapy ({selected_mut}) [mm]": v_treated,
+                "3. Wild-Type Normal TP53 [mm]": v_norm
+            }).set_index("Month")
+            st.subheader(f"Gompertz Growth vs. In Silico Therapy ({months} Months)")
+            st.line_chart(chart_df, color=["#FF4B4B", "#1E90FF", "#00CC96"])
 
-        st.subheader(f"Gompertz Growth Trajectory ({months} Months)")
-        st.line_chart(chart_df, color=["#FF4B4B", "#00CC96"])
+            reduction = ((v_mut[-1] - v_treated[-1]) / v_mut[-1]) * 100
+            m1, m2, m3, m4 = st.columns(4)
+            m1.metric("Untreated Size", f"{v_mut[-1]:.2f} mm")
+            m2.metric("Treated Size", f"{v_treated[-1]:.2f} mm", f"-{v_mut[-1] - v_treated[-1]:.2f} mm")
+            m3.metric("Tumor Suppression", f"{reduction:.1f}%")
+            m4.metric("Baseline Risk", f"{v_mut[-1] / v_norm[-1]:.2f}x")
+        else:
+            chart_df = pd.DataFrame({
+                "Month": t,
+                f"Mutated ({selected_mut}) [mm]": v_mut,
+                "Wild-Type Normal TP53 [mm]": v_norm
+            }).set_index("Month")
+            st.subheader(f"Gompertz Growth Trajectory ({months} Months)")
+            st.line_chart(chart_df, color=["#FF4B4B", "#00CC96"])
 
-        m1, m2, m3 = st.columns(3)
-        m1.metric("Final Mutated Size", f"{v_mut[-1]:.2f} mm", f"+{v_mut[-1] - v0:.2f} mm")
-        m2.metric("Normal Tissue Size", f"{v_norm[-1]:.2f} mm", f"+{v_norm[-1] - v0:.2f} mm")
-        m3.metric("Risk Multiplier", f"{v_mut[-1] / v_norm[-1]:.2f}x")
+            m1, m2, m3 = st.columns(3)
+            m1.metric("Final Mutated Size", f"{v_mut[-1]:.2f} mm", f"+{v_mut[-1] - v0:.2f} mm")
+            m2.metric("Normal Tissue Size", f"{v_norm[-1]:.2f} mm", f"+{v_norm[-1] - v0:.2f} mm")
+            m3.metric("Risk Multiplier", f"{v_mut[-1] / v_norm[-1]:.2f}x")
 
 with tab2:
     st.subheader("🔬 Automated TP53 FASTA / DNA Sequence Mutation Detector")
-    st.write("Paste a patient's *TP53* DNA sequence below. StandY aligns it against the NCBI Wild-Type *TP53* coding sequence to detect pathogenic point mutations.")
+    st.write("Paste a patient's *TP53* DNA sequence below. StandY aligns it against the NCBI Wild-Type *TP53* coding sequence in O(n) linear time.")
 
     sample_choice = st.radio(
         "Load Sample Sequence for Testing:",
