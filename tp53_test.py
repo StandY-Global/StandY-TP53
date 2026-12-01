@@ -36,7 +36,6 @@ if is_az:
         "3D p53 Zülal Modeli (PDB: 1TUP)",
         "Avtomatik DNT Skaneri",
         "TCGA Validasiya və Müqayisə",
-        "Tam ClinVar Bazası (30 Mutasiya)",
         "Tam ClinVar Bazası "(30 Mutasiya)",
         "CS: ML və DP Alqoritmləri"
     ])
