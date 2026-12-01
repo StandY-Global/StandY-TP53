@@ -136,24 +136,43 @@ with tabs[0]:
             m2.metric("Normal Toxuma" if is_az else "Normal Tissue Size", f"{v_norm[-1]:.2f} mm", f"+{v_norm[-1] - v0:.2f} mm")
             m3.metric("Risk Əmsalı" if is_az else "Risk Multiplier", f"{v_mut[-1] / v_norm[-1]:.2f}x")
             st.divider()
+        if therapy_on:
+            therapy_summary = (
+                f"Targeted Therapy Agent: {drug_type}\n"
+                f"Treated Final Size: {v_treated[-1]:.2f} mm\n"
+                f"Tumor Suppression Rate: {reduction:.1f}%\n"
+            )
+        else:
+            therapy_summary = "Targeted Therapy Mode: Disabled (Untreated Baseline)\n"
+
         report_txt = (
-            f"STANDY CLINICAL & COMPUTATIONAL ONCOLOGY REPORT\n"
-            f"Author: Aliya Alisoy | Platform: https://streamlit.app\n"
-            f"--------------------------------------------------\n"
-            f"Selected Variant: {selected_mut} ({row['cDNA']}) | Domain: {row['Domain']}\n"
-            f"ClinVar Status: {row['ClinVar_Status']}\n"
-            f"Initial Size (V0): {v0:.2f} mm | Duration: {months} Months\n"
-            f"Untreated Final Size: {v_mut[-1]:.2f} mm | Normal Tissue: {v_norm[-1]:.2f} mm\n"
+            f"==========================================================\n"
+            f"STANDY CLINICAL & COMPUTATIONAL ONCOLOGY SIMULATION REPORT\n"
+            f"==========================================================\n"
+            f"Author: Aliya Alisoy (Nakhchivan, Azerbaijan)\n"
+            f"Platform URL: https://streamlit.app\n"
+            f"----------------------------------------------------------\n"
+            f"Selected Variant: {selected_mut} ({row['cDNA']})\n"
+            f"Protein Domain: {row['Domain']}\n"
+            f"ClinVar Clinical Status: {row['ClinVar_Status']}\n"
+            f"----------------------------------------------------------\n"
+            f"Initial Tumor Size (V0): {v0:.2f} mm\n"
+            f"Simulation Duration: {months} Months\n"
+            f"Untreated Mutated Final Size: {v_mut[-1]:.2f} mm\n"
+            f"Wild-Type Normal Tissue Size: {v_norm[-1]:.2f} mm\n"
             f"Baseline Risk Multiplier: {v_mut[-1] / v_norm[-1]:.2f}x\n"
-            f"Model Validation: R2 = 0.9937 (TCGA Cross-Validated)\n"
+            f"{therapy_summary}"
+            f"----------------------------------------------------------\n"
+            f"Mathematical Model: Gompertz Differential Growth Equation\n"
+            f"Clinical Cross-Validation: R2 = 0.9937 (TCGA / cBioPortal)\n"
+            f"==========================================================\n"
         )
         st.download_button(
-            label="Simulyasiya Nəticə Vərəqini Yüklə (.TXT)" if is_az else "Download Simulation Summary (.TXT)",
+            label="📄 Simulyasiya Hesabatını Yüklə (.TXT)" if is_az else "📄 Download Simulation Report (.TXT)",
             data=report_txt.encode("utf-8"),
-            file_name=f"StandY_{selected_mut}_Summary.txt",
+            file_name=f"StandY_{selected_mut}_{months}Mo_Report.txt",
             mime="text/plain"
         )
-
 with tabs[1]:
     st.subheader("p53 Zülalının DNT-yə Bağlanma Domeninin İnteraktiv 3D Strukturu (PDB: 1TUP)" if is_az else "Interactive 3D Structure of p53 DNA-Binding Domain (PDB: 1TUP)")
     st.write("İnsan p53 zülalının DNT ilə birləşmiş real rentgen-kristal strukturunu incələyin. Seçilən mutasiya nöqtəsi zülal üzərində qırmızı kürə şəklində işıqlandırılır." if is_az else "Explore the real X-ray crystal structure of the human p53 core domain bound to DNA. Select any core-domain mutation to highlight the mutated amino acid residue in red spheres.")
