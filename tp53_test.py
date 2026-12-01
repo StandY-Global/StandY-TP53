@@ -144,7 +144,8 @@ with tabs[1]:
 
     col3d_1, col3d_2 = st.columns([1.8, 1])
     with col3d_1:
-        iframe_url = "https://rcsb.org/1"
+        iframe_url = "https://rcsb.org"
+        iframe_url = base_pdb + "TUP/1"
         components.iframe(iframe_url, height=520, scrolling=False)
         
 
