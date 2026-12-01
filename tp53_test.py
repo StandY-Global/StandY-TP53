@@ -145,7 +145,7 @@ with tabs[1]:
     col3d_1, col3d_2 = st.columns([1.8, 1])
     with col3d_1:
         iframe_url = "https://rcsb.org"
-        components.iframe(iframe_url, height=500, scrolling=False)
+        components.iframe(iframe_url, height=520, scrolling=False)
         
 
     with col3d_2:
