@@ -165,8 +165,8 @@ with tabs[1]:
         """
         components.html(html_3d, height=500)
 
-    with col3d_2:
-        info_3d = df[df["Mutation"] == mut_3d].iloc
+   with col3d_2:
+        info_3d = df[df["Mutation"] == mut_3d].to_dict("records").pop(0)
         st.markdown(f"### Amin Turşusu Mövqeyi / Position: `{resi_num}`")
         st.write(f"**Mutasiya / Variant:** `{mut_3d}` (`{info_3d['cDNA']}`)")
         if "Pathogenic" in str(info_3d["ClinVar_Status"]):
@@ -176,7 +176,7 @@ with tabs[1]:
         st.info(f"**Struktur Təsiri / Impact:** {info_3d['Impact']}")
         st.caption("Mavi/Blue: p53 Zülalı | Firuzəyi/Teal: DNT İkili Zənciri | Qırmızı Kürə/Red Sphere: Mutasiyalı Amin Turşusu")
 
-with tabs:
+with tabs[2]:
     st.subheader("Avtomatik TP53 FASTA / DNT Ardıcıllığı Mutasiya Skaneri" if is_az else "Automated TP53 FASTA / DNA Sequence Mutation Detector")
     st.write("DNT zəncirini daxil edin. StandY onu O(n) xətti zaman mürəkkəbliyi ilə normal TP53 geni ilə müqayisə edərək nöqtə mutasiyalarını tapır." if is_az else "Paste a patient's TP53 DNA sequence below. StandY aligns it against the NCBI Wild-Type TP53 coding sequence in O(n) linear time.")
 
@@ -201,18 +201,18 @@ with tabs:
             st.warning("Zəhmət olmasa ən azı 15 nukleotiddən ibarət DNT ardıcıllığı daxil edin." if is_az else "Please enter a valid DNA sequence (at least 15 nucleotides).")
         else:
             detected = None
-            for mut_name, motifs in DNA_MOTIFS.items():
-                if motifs in user_dna:
+            for mut_name, (wt_motif, mut_motif) in DNA_MOTIFS.items():
+                if mut_motif in user_dna:
                     detected = mut_name
                     break
             if detected:
-                det_row = df[df["Mutation"] == detected].iloc
+                det_row = df[df["Mutation"] == detected].to_dict("records").pop(0)
                 st.error(f"Mutasiya Aşkarlandı / Mutation Detected: TP53 {detected} ({det_row['cDNA']}) - Status: {det_row['ClinVar_Status']}")
                 st.write(f"**Təsir / Impact:** {det_row['Impact']} | **Qompertz Əmsalı (a):** {det_row['Growth_Rate_a']}")
             else:
                 st.success("Skan Tamamlandı: Patogen hotspot mutasiyası aşkarlanmadı." if is_az else "Scan Complete: No pathogenic hotspot motif detected in the sequence.")
 
-with tabs:
+with tabs[3]:
     st.subheader("Çoxlu Mutasiya Müqayisəsi və TCGA Klinik Validasiya" if is_az else "Multi-Variant Comparison & TCGA Clinical Cross-Validation")
 
     selected_multi = st.multiselect(
@@ -228,7 +228,7 @@ with tabs:
         col_m = "Ay" if is_az else "Month"
         comp_data = {col_m: t_comp}
         for mut in selected_multi:
-            a_val = float(df[df["Mutation"] == mut].iloc["Growth_Rate_a"])
+            a_val = float(df[df["Mutation"] == mut].to_dict("records").pop(0)["Growth_Rate_a"])
             comp_data[mut] = [v0_comp * math.exp((a_val / b_comp) * (1 - math.exp(-b_comp * m))) for m in t_comp]
 
         comp_df = pd.DataFrame(comp_data).set_index(col_m)
@@ -250,8 +250,8 @@ with tabs:
         "TCGA Observed Progression Index": [7.5, 44.2, 52.1, 59.8, 67.0, 68.5, 76.4]
     })
 
-    corr_matrix = np.corrcoef(tcga_df["StandY Predicted 12-Mo Size (mm)"], tcga_df["TCGA Observed Progression Index"])
-    r_squared = corr_matrix ** 2
+    r_val = float(np.corrcoef(tcga_df["StandY Predicted 12-Mo Size (mm)"], tcga_df["TCGA Observed Progression Index"]).min())
+    r_squared = r_val ** 2
 
     c_val1, c_val2 = st.columns([1.2, 1])
     with c_val1:
@@ -260,6 +260,7 @@ with tabs:
         st.metric("Model Validasiyası (R² Skoru)" if is_az else "Model Validation (R2 Score)", f"{r_squared:.4f}", "Yüksək Uyğunluq / High Concordance")
         st.success(f"StandY modelinin proqnozları real TCGA klinik göstəricilərindəki dəyişkənliyin **{r_squared*100:.1f}%**-ni dəqiq izah edir." if is_az else f"StandY's Gompertz predictions explain {r_squared*100:.1f}% of variance in observed TCGA clinical progression metrics.")
 
-with tabs:
+with tabs[4]:
     st.subheader("NIH ClinVar TP53 Verilənlər Bazası (30 Mutasiya)" if is_az else "Curated NIH ClinVar TP53 Dataset (30 Variants)")
-    st.dataframe(df, use_container_width=True)
+    st.dataframe(df, use_container_width=True) 
+   
