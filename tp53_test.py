@@ -144,7 +144,8 @@ with tabs[1]:
 
     col3d_1, col3d_2 = st.columns([1.8, 1])
     with col3d_1:
-        html_3d = f"""
+        iframe_url = f"https://rcsb.org{resi_num}"
+        components.iframe(iframe_url, height=500, scrooling=False)
         <div id="viewer" style="width: 100%; height: 480px; position: relative; border-radius: 10px; overflow: hidden; border: 1px solid #ddd; background: #ffffff;"></div>
         <script src="https://cloudflare.com"></script>
         <script>
