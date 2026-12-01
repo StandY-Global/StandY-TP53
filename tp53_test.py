@@ -12,7 +12,14 @@ st.set_page_config(page_title="StandY | TP53 Tumor Growth Simulator", page_icon=
 # Language Switcher in Sidebar
 lang = st.sidebar.radio("🌐 Dil / Language:", ["Azərbaycan", "English"], index=0)
 is_az = (lang == "Azərbaycan")
-
+st.sidebar.divider()
+st.sidebar.markdown("### Cite StandY (BibTeX)" if not is_az else "### İstinad / Cite StandY")
+st.sidebar.code("""@software{Alisoy_StandY_2026,
+  author = {Alisoy, Aliya},
+  title = {StandY: TP53 Mutation & Gompertz Tumor Growth Simulator},
+  year = {2026},
+  url = {https://streamlit.app}
+}""", language="bibtex")
 # Load 30-mutation NIH ClinVar dataset
 df = pd.read_csv("tp53_clinvar.csv")
 
