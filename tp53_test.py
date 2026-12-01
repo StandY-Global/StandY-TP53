@@ -150,7 +150,7 @@ with tabs[0]:
             f"STANDY CLINICAL & COMPUTATIONAL ONCOLOGY SIMULATION REPORT\n"
             f"==========================================================\n"
             f"Author: Aliya Alisoy (Nakhchivan, Azerbaijan)\n"
-            f"Platform URL: https://streamlit.app\n"
+            f"Platform URL: https://standy-tp53.streamlit.app\n"
             f"----------------------------------------------------------\n"
             f"Selected Variant: {selected_mut} ({row['cDNA']})\n"
             f"Protein Domain: {row['Domain']}\n"
