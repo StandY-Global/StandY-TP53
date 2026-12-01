@@ -331,7 +331,7 @@ with tabs[5]:
     
                 st.success(f"Closest Hotspot Match: **{best_mut}** ({best_sim:.1f}% DP Similarity)")
                 st.info(f"Execution Time: **{elapsed_ms:.3f} ms** | Space/Time Complexity: **O(m·n)**")
-                st.divider()
-                with st.expander("About StandY & Scientific Citation (Aliya Alisoy, 2026)" if not is_az else "Layihə və Elmi İstinad Haqqında (Aliyə Əlisoy, 2026)"):
-                st.markdown("**Author:** Aliya Alisoy | 10th Grade Student, Nakhchivan, Azerbaijan | *Sabahın Alimləri* (Regeneron ISEF Affiliate)")
-                st.code("@software{Alisoy_StandY_2026, author={Alisoy, Aliya}, title={StandY: TP53 Tumor Growth Simulator}, year={
+st.divider()
+with st.expander("About StandY & Scientific Citation (Aliya Alisoy, 2026)" if not is_az else "Layihə və Elmi İstinad Haqqında (Aliyə Əlisoy, 2026)"):
+    st.markdown("**Author:** Aliya Alisoy | 10th Grade Student, Nakhchivan, Azerbaijan | *Sabahın Alimləri* (Regeneron ISEF Affiliate)")
+    st.code("@software{Alisoy_StandY_2026, author={Alisoy, Aliya}, title={StandY: TP53 Tumor Growth Simulator}, year={2026}}", language="bibtex")
