@@ -165,7 +165,7 @@ with tabs[1]:
         """
         components.html(html_3d, height=500)
 
-   with col3d_2:
+    with col3d_2:
         info_3d = df[df["Mutation"] == mut_3d].to_dict("records").pop(0)
         st.markdown(f"### Amin Turşusu Mövqeyi / Position: `{resi_num}`")
         st.write(f"**Mutasiya / Variant:** `{mut_3d}` (`{info_3d['cDNA']}`)")
