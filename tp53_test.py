@@ -295,8 +295,10 @@ with tabs[5]:
             pred_a = float(rf_model.predict(feat_vec)[0])
     
             st.metric("Predicted Gompertz Coefficient (a)", f"{pred_a:.3f}", "High Oncogenic Risk" if pred_a > 0.25 else "Low/Benign Risk")
-            st.caption(f"Algorithm: Random Forest (100 Trees) | Training R² Score: {rf_model.score(X, y):.3f}")
-    
+            from sklearn.metrics import mean_absolute_error
+            mae_val = mean_absolute_error(y, rf_model.predict(X))
+            st.caption(f"Algorithm: Random Forest (100 Trees) | R²: {rf_model.score(X, y):.3f} | MAE: ±{mae_val:.4f}")
+            
         with cs_col2:
             st.markdown("### 2. Dynamic Programming DNA Alignment (O(m·n))")
             st.write("Compares noisy/shifted DNA reads against TP53 reference motifs using Levenshtein DP distance and benchmarks runtime." if not is_az else "Xətalı/sürüşmüş DNT fraqmentlərini Dinamik Proqramlaşdırma (Levenshtein DP) ilə müqayisə edir və icra vaxtını ölçür.")
