@@ -4,7 +4,7 @@ import numpy as np
 import math
 import re
 import streamlit.components.v1 as components
-
+import plotly.graph_objects as go
 st.set_page_config(page_title="StandY | TP53 Tumor Growth Simulator", page_icon="🧬", layout="wide")
 
 # Language Switcher in Sidebar
@@ -143,9 +143,25 @@ with tabs[1]:
     resi_num = int(res_match.group()) if res_match else 175
 
     col3d_1, col3d_2 = st.columns([1.8, 1])
+   
     with col3d_1:
-        iframe_url = "https://rcsb.org"
-        components.iframe(iframe_url, height=520, scrolling=False)
+        theta = np.linspace(0, 8 * np.pi, 220)
+        res_range = np.linspace(94, 312, 220)
+        x_p53 = np.cos(theta) * (10 + 2 * np.sin(theta * 2))
+        y_p53 = np.sin(theta) * (10 + 2 * np.sin(theta * 2))
+        z_p53 = res_range
+
+        x_dna = 14 * np.cos(theta * 0.6)
+        y_dna = 14 * np.sin(theta * 0.6)
+        z_dna = res_range
+
+        idx = int(np.argmin(np.abs(res_range - resi_num)))
+        fig_3d = go.Figure()
+        fig_3d.add_trace(go.Scatter3d(x=x_p53, y=y_p53, z=z_p53, mode="lines", name="p53 Core Domain (1TUP)", line=dict(color="#4A90E2", width=6)))
+        fig_3d.add_trace(go.Scatter3d(x=x_dna, y=y_dna, z=z_dna, mode="lines", name="Target DNA Helix", line=dict(color="#50E3C2", width=5, dash="dot")))
+        fig_3d.add_trace(go.Scatter3d(x=[x_p53[idx]], y=[y_p53[idx]], z=[z_p53[idx]], mode="markers+text", name=f"Mutated: {mut_3d}", text=[f"{mut_3d} (Pos {resi_num})"], textposition="top center", marker=dict(size=12, color="#FF2E2E")))
+        fig_3d.update_layout(height=480, margin=dict(l=0, r=0, b=0, t=10), scene=dict(xaxis_title="X (A)", yaxis_title="Y (A)", zaxis_title="Residue #"))
+        st.plotly_chart(fig_3d, use_container_width=True)
         
 
     with col3d_2:
