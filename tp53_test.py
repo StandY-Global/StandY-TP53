@@ -263,10 +263,10 @@ with tabs[3]:
         st.metric("Model Validasiyası (R² Skoru)" if is_az else "Model Validation (R2 Score)", f"{r_squared:.4f}", "Yüksək Uyğunluq / High Concordance")
         st.success(f"StandY modelinin proqnozları real TCGA klinik göstəricilərindəki dəyişkənliyin **{r_squared*100:.1f}%**-ni dəqiq izah edir." if is_az else f"StandY's Gompertz predictions explain {r_squared*100:.1f}% of variance in observed TCGA clinical progression metrics.")
 
-     with tabs[4]:
+with tabs[4]:
         st.subheader("NIH ClinVar TP53 Verilənlər Bazası (30 Mutasiya)" if is_az else "Curated NIH ClinVar TP53 Dataset (30 Variants)")
         st.dataframe(df, use_container_width=True) 
-        with tabs[5]:
+with tabs[5]:
         st.subheader("Computer Science Engine: Machine Learning Predictor & DP Sequence Alignment" if not is_az else "Kompüter Elmləri Mühərriki: Maşın Öyrənməsi və Dinamik Proqramlaşdırma")
     
         cs_col1, cs_col2 = st.columns(2)
