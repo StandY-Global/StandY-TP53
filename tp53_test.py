@@ -145,26 +145,8 @@ with tabs[1]:
     col3d_1, col3d_2 = st.columns([1.8, 1])
     with col3d_1:
         iframe_url = f"https://rcsb.org{resi_num}"
-        components.iframe(iframe_url, height=500, scrooling=False)
-        <div id="viewer" style="width: 100%; height: 480px; position: relative; border-radius: 10px; overflow: hidden; border: 1px solid #ddd; background: #ffffff;"></div>
-        <script src="https://cloudflare.com"></script>
-        <script>
-            window.addEventListener("load", function() {{
-                let viewer = $3Dmol.createViewer("viewer", {{backgroundColor: "white"}});
-                fetch("https://rcsb.org")
-                    .then(response => response.text())
-                    .then(data => {{
-                        viewer.addModel(data, "pdb");
-                        viewer.setStyle({{}}, {{cartoon: {{color: "#4A90E2"}}}});
-                        viewer.setStyle({{chain: ["E", "F"]}}, {{cartoon: {{color: "#50E3C2"}}}});
-                        viewer.addStyle({{chain: "B", resi: {resi_num}}}, {{sphere: {{color: "#FF2E2E", radius: 2.5}}}});
-                        viewer.zoomTo({{chain: "B", resi: {resi_num}}});
-                        viewer.render();
-                    }});
-            }});
-        </script>
-        """
-        components.html(html_3d, height=500)
+        components.iframe(iframe_url, height=500, scrolling=False)
+        
 
     with col3d_2:
         info_3d = df[df["Mutation"] == mut_3d].to_dict("records").pop(0)
