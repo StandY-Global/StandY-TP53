@@ -263,68 +263,68 @@ with tabs[3]:
         st.metric("Model Validasiyası (R² Skoru)" if is_az else "Model Validation (R2 Score)", f"{r_squared:.4f}", "Yüksək Uyğunluq / High Concordance")
         st.success(f"StandY modelinin proqnozları real TCGA klinik göstəricilərindəki dəyişkənliyin **{r_squared*100:.1f}%**-ni dəqiq izah edir." if is_az else f"StandY's Gompertz predictions explain {r_squared*100:.1f}% of variance in observed TCGA clinical progression metrics.")
 
- with tabs[4]:
-    st.subheader("NIH ClinVar TP53 Verilənlər Bazası (30 Mutasiya)" if is_az else "Curated NIH ClinVar TP53 Dataset (30 Variants)")
-    st.dataframe(df, use_container_width=True) 
-    with tabs[5]:
-    st.subheader("Computer Science Engine: Machine Learning Predictor & DP Sequence Alignment" if not is_az else "Kompüter Elmləri Mühərriki: Maşın Öyrənməsi və Dinamik Proqramlaşdırma")
-
-    cs_col1, cs_col2 = st.columns(2)
-
-    with cs_col1:
-        st.markdown("### 1. Random Forest Regressor (Unseen Variant Predictor)")
-        st.write("Trained on curated TP53 structural features to predict growth coefficient (a) for novel/unseen mutations." if not is_az else "Naməlum/yeni TP53 mutasiyalarının böyümə əmsalını (a) proqnozlaşdırmaq üçün Random Forest alqoritmi.")
-
-        # Feature engineering from dataset
-        df_ml = df.copy()
-        df_ml["Pos"] = df_ml["Mutation"].apply(lambda x: int(re.search(r"\d+", x).group()) if re.search(r"\d+", x) else 1)
-        df_ml["Is_DBD"] = (df_ml["Domain"] == "DNA-binding").astype(int)
-        df_ml["Is_Stop"] = df_ml["Mutation"].str.contains(r"\*").astype(int)
-
-        X = df_ml[["Pos", "Is_DBD", "Is_Stop"]]
-        y = df_ml["Growth_Rate_a"]
-
-        rf_model = RandomForestRegressor(n_estimators=100, random_state=42)
-        rf_model.fit(X, y)
-
-        in_pos = st.number_input("Amino Acid Position (1 - 393):", min_value=1, max_value=393, value=245)
-        in_dbd = st.selectbox("Protein Domain:", ["DNA-binding Core (94-312)", "Other Domain"])
-        in_stop = st.selectbox("Mutation Type:", ["Missense (Amino Acid Substitution)", "Nonsense (Premature Stop Codon *)"])
-
-        feat_vec = np.array([[in_pos, 1 if "DNA" in in_dbd else 0, 1 if "Nonsense" in in_stop else 0]])
-        pred_a = float(rf_model.predict(feat_vec)[0])
-
-        st.metric("Predicted Gompertz Coefficient (a)", f"{pred_a:.3f}", "High Oncogenic Risk" if pred_a > 0.25 else "Low/Benign Risk")
-        st.caption(f"Algorithm: Random Forest (100 Trees) | Training R² Score: {rf_model.score(X, y):.3f}")
-
-    with cs_col2:
-        st.markdown("### 2. Dynamic Programming DNA Alignment (O(m·n))")
-        st.write("Compares noisy/shifted DNA reads against TP53 reference motifs using Levenshtein DP distance and benchmarks runtime." if not is_az else "Xətalı/sürüşmüş DNT fraqmentlərini Dinamik Proqramlaşdırma (Levenshtein DP) ilə müqayisə edir və icra vaxtını ölçür.")
-
-        query_frag = st.text_input("Enter Short DNA Fragment (15-25 bp):", value="AGGAGGCACTGCCCCCAC").upper().strip()
-
-        def dp_similarity(s1, s2):
-            m, n = len(s1), len(s2)
-            dp = np.zeros((m + 1, n + 1), dtype=int)
-            for i in range(m + 1):
-                dp[i][0] = i
-            for j in range(n + 1):
-                dp[0][j] = j
-            for i in range(1, m + 1):
-                for j in range(1, n + 1):
-                    cost = 0 if s1[i - 1] == s2[j - 1] else 1
-                    dp[i][j] = min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost)
-            dist = dp[m][n]
-            return max(0.0, (1 - dist / max(m, n)) * 100)
-
-        if st.button("Run DP Benchmark"):
-            t0 = time.perf_counter()
-            best_mut, best_sim = "None", 0.0
-            for mut_name, (_, mut_motif) in DNA_MOTIFS.items():
-                sim = dp_similarity(query_frag, mut_motif)
-                if sim > best_sim:
-                    best_sim, best_mut = sim, mut_name
-            elapsed_ms = (time.perf_counter() - t0) * 1000
-
-            st.success(f"Closest Hotspot Match: **{best_mut}** ({best_sim:.1f}% DP Similarity)")
-            st.info(f"Execution Time: **{elapsed_ms:.3f} ms** | Space/Time Complexity: **O(m·n)**")
+     with tabs[4]:
+        st.subheader("NIH ClinVar TP53 Verilənlər Bazası (30 Mutasiya)" if is_az else "Curated NIH ClinVar TP53 Dataset (30 Variants)")
+        st.dataframe(df, use_container_width=True) 
+        with tabs[5]:
+        st.subheader("Computer Science Engine: Machine Learning Predictor & DP Sequence Alignment" if not is_az else "Kompüter Elmləri Mühərriki: Maşın Öyrənməsi və Dinamik Proqramlaşdırma")
+    
+        cs_col1, cs_col2 = st.columns(2)
+    
+        with cs_col1:
+            st.markdown("### 1. Random Forest Regressor (Unseen Variant Predictor)")
+            st.write("Trained on curated TP53 structural features to predict growth coefficient (a) for novel/unseen mutations." if not is_az else "Naməlum/yeni TP53 mutasiyalarının böyümə əmsalını (a) proqnozlaşdırmaq üçün Random Forest alqoritmi.")
+    
+            # Feature engineering from dataset
+            df_ml = df.copy()
+            df_ml["Pos"] = df_ml["Mutation"].apply(lambda x: int(re.search(r"\d+", x).group()) if re.search(r"\d+", x) else 1)
+            df_ml["Is_DBD"] = (df_ml["Domain"] == "DNA-binding").astype(int)
+            df_ml["Is_Stop"] = df_ml["Mutation"].str.contains(r"\*").astype(int)
+    
+            X = df_ml[["Pos", "Is_DBD", "Is_Stop"]]
+            y = df_ml["Growth_Rate_a"]
+    
+            rf_model = RandomForestRegressor(n_estimators=100, random_state=42)
+            rf_model.fit(X, y)
+    
+            in_pos = st.number_input("Amino Acid Position (1 - 393):", min_value=1, max_value=393, value=245)
+            in_dbd = st.selectbox("Protein Domain:", ["DNA-binding Core (94-312)", "Other Domain"])
+            in_stop = st.selectbox("Mutation Type:", ["Missense (Amino Acid Substitution)", "Nonsense (Premature Stop Codon *)"])
+    
+            feat_vec = np.array([[in_pos, 1 if "DNA" in in_dbd else 0, 1 if "Nonsense" in in_stop else 0]])
+            pred_a = float(rf_model.predict(feat_vec)[0])
+    
+            st.metric("Predicted Gompertz Coefficient (a)", f"{pred_a:.3f}", "High Oncogenic Risk" if pred_a > 0.25 else "Low/Benign Risk")
+            st.caption(f"Algorithm: Random Forest (100 Trees) | Training R² Score: {rf_model.score(X, y):.3f}")
+    
+        with cs_col2:
+            st.markdown("### 2. Dynamic Programming DNA Alignment (O(m·n))")
+            st.write("Compares noisy/shifted DNA reads against TP53 reference motifs using Levenshtein DP distance and benchmarks runtime." if not is_az else "Xətalı/sürüşmüş DNT fraqmentlərini Dinamik Proqramlaşdırma (Levenshtein DP) ilə müqayisə edir və icra vaxtını ölçür.")
+    
+            query_frag = st.text_input("Enter Short DNA Fragment (15-25 bp):", value="AGGAGGCACTGCCCCCAC").upper().strip()
+    
+            def dp_similarity(s1, s2):
+                m, n = len(s1), len(s2)
+                dp = np.zeros((m + 1, n + 1), dtype=int)
+                for i in range(m + 1):
+                    dp[i][0] = i
+                for j in range(n + 1):
+                    dp[0][j] = j
+                for i in range(1, m + 1):
+                    for j in range(1, n + 1):
+                        cost = 0 if s1[i - 1] == s2[j - 1] else 1
+                        dp[i][j] = min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost)
+                dist = dp[m][n]
+                return max(0.0, (1 - dist / max(m, n)) * 100)
+    
+            if st.button("Run DP Benchmark"):
+                t0 = time.perf_counter()
+                best_mut, best_sim = "None", 0.0
+                for mut_name, (_, mut_motif) in DNA_MOTIFS.items():
+                    sim = dp_similarity(query_frag, mut_motif)
+                    if sim > best_sim:
+                        best_sim, best_mut = sim, mut_name
+                elapsed_ms = (time.perf_counter() - t0) * 1000
+    
+                st.success(f"Closest Hotspot Match: **{best_mut}** ({best_sim:.1f}% DP Similarity)")
+                st.info(f"Execution Time: **{elapsed_ms:.3f} ms** | Space/Time Complexity: **O(m·n)**")
