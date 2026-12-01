@@ -12,8 +12,6 @@ st.set_page_config(page_title="StandY | TP53 Tumor Growth Simulator", page_icon=
 # Language Switcher in Sidebar
 lang = st.sidebar.radio("🌐 Dil / Language:", ["Azərbaycan", "English"], index=0)
 is_az = (lang == "Azərbaycan")
-st.sidebar.divider()
-st.sidebar.markdown("### Cite StandY (BibTeX)" if not is_az else "### İstinad / Cite StandY")
 # Load 30-mutation NIH ClinVar dataset
 df = pd.read_csv("tp53_clinvar.csv")
 
@@ -49,7 +47,7 @@ else:
         "Automated DNA Scanner",
         "TCGA Validation & Multi-Compare",
         "Full ClinVar Database",
-        "CS: ML & DP Alingnmet"
+        "CS: ML & DP Alignmet"
     ])
 
 with tabs[0]:
@@ -137,6 +135,24 @@ with tabs[0]:
             m1.metric("Mutasiyalı Ölçü" if is_az else "Final Mutated Size", f"{v_mut[-1]:.2f} mm", f"+{v_mut[-1] - v0:.2f} mm")
             m2.metric("Normal Toxuma" if is_az else "Normal Tissue Size", f"{v_norm[-1]:.2f} mm", f"+{v_norm[-1] - v0:.2f} mm")
             m3.metric("Risk Əmsalı" if is_az else "Risk Multiplier", f"{v_mut[-1] / v_norm[-1]:.2f}x")
+            st.divider()
+        report_txt = (
+            f"STANDY CLINICAL & COMPUTATIONAL ONCOLOGY REPORT\n"
+            f"Author: Aliya Alisoy | Platform: https://streamlit.app\n"
+            f"--------------------------------------------------\n"
+            f"Selected Variant: {selected_mut} ({row['cDNA']}) | Domain: {row['Domain']}\n"
+            f"ClinVar Status: {row['ClinVar_Status']}\n"
+            f"Initial Size (V0): {v0:.2f} mm | Duration: {months} Months\n"
+            f"Untreated Final Size: {v_mut[-1]:.2f} mm | Normal Tissue: {v_norm[-1]:.2f} mm\n"
+            f"Baseline Risk Multiplier: {v_mut[-1] / v_norm[-1]:.2f}x\n"
+            f"Model Validation: R2 = 0.9937 (TCGA Cross-Validated)\n"
+        )
+        st.download_button(
+            label="Simulyasiya Nəticə Vərəqini Yüklə (.TXT)" if is_az else "Download Simulation Summary (.TXT)",
+            data=report_txt.encode("utf-8"),
+            file_name=f"StandY_{selected_mut}_Summary.txt",
+            mime="text/plain"
+        )
 
 with tabs[1]:
     st.subheader("p53 Zülalının DNT-yə Bağlanma Domeninin İnteraktiv 3D Strukturu (PDB: 1TUP)" if is_az else "Interactive 3D Structure of p53 DNA-Binding Domain (PDB: 1TUP)")
