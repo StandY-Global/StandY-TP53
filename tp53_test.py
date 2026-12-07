@@ -367,6 +367,32 @@ with tabs[5]:
                 st.success(f"Closest Hotspot Match: **{best_mut}** ({best_sim:.1f}% DP Similarity)")
                 st.info(f"Execution Time: **{elapsed_ms:.3f} ms** | Space/Time Complexity: **O(m·n)**")
 st.divider()
-with st.expander("About StandY & Scientific Citation (Aliya Alisoy, 2026)" if not is_az else "Layihə və Elmi İstinad Haqqında (Aliyə Əlisoy, 2026)"):
-    st.markdown("**Author:** Aliya Alisoy | 10th Grade Student, Nakhchivan, Azerbaijan | *Sabahın Alimləri* (Regeneron ISEF Affiliate)")
-    st.code("@software{Alisoy_StandY_2026, author={Alisoy, Aliya}, title={StandY: TP53 Tumor Growth Simulator}, year={2026}}", language="bibtex")
+with st.expander(
+    "ℹ️ Metodologiya, Düsturlar və Elmi Məhdudiyyətlər (NIH/NCI Ekspert Rəyi Əsasında)"
+    if lang == "AZ"
+    else "ℹ️ Methodology, Equations & Scientific Limitations (Per NIH/NCI Review)"
+):
+  if lang == "AZ":
+    st.markdown("""
+        **1. Riyazi Model və Metrikaların Tərifi:**
+        * **Qompertz Tənliyi:** $V(t) = V_0 \\cdot \\exp\\left(\\frac{a}{b}(1 - e^{-bt})\\right)$, burada $V(t)$ şişin **diametrini (`mm`)**, $V_0$ başlanğıc diametri, $b=0.15$ təbii məhdudlaşdırıcı əmsalı, $a$ isə variant-spesifik hipotetik böyümə əmsalını ifadə edir.
+        * **Baza Riski (Baseline Risk):** Mutasiyanın böyümə əmsalının normal *Wild-Type* ($a_{wt}=0.05$) göstəricisinə nisbətidir ($a / 0.05$).
+        * **Şişin Ləngidilməsi (Suppression %):** Hədəfli inhibitor ($k_{drug}$) tətbiq edildikdə son şiş diametrinin müalicəsiz hala nisbətən azalma faizidir: $\\frac{V_{untreated} - V_{treated}}{V_{untreated}} \\times 100\\%$.
+
+        **2. Elmi Məhdudiyyətlər (Scientific Limitations):**
+        * Böyümə ($a$) və dərman inhibisiya ($k_{drug}$) əmsalları ədəbiyyat və ClinVar patogenlik dərəcələrinə əsaslanan **hipotetik *in silico* parametrlərdir**; real xəstələrdə şiş böyüməsi toxuma növündən, mikro-mühitdən və yanaşı gen mutasiyalarından asılı olaraq dəyişir.
+        * TCGA müqayisəsi (`R² = 0.9937`) modelin riyazi trend uyğunluğunu yoxlamaq üçündür və birbaşa klinik diaqnoz və ya müalicə təyinatı kimi istifadə edilə bilməz.
+        * **Ekspert Məsləhəti:** ABŞ Milli Xərçəng İnstitutunun (NIH/NCI *The TP53 Database*) tədqiqatçısı Dr. Kelvin Cesar De Andrade-nin tövsiyələri əsasında təkmilləşdirilmişdir.
+        """)
+  else:
+    st.markdown("""
+        **1. Mathematical Model & Metric Definitions:**
+        * **Gompertz Equation:** $V(t) = V_0 \\cdot \\exp\\left(\\frac{a}{b}(1 - e^{-bt})\\right)$, where $V(t)$ denotes tumor **diameter (`mm`)**, $V_0$ is initial diameter, $b=0.15$ is the deceleration constant, and $a$ is the variant-specific hypothetical proliferation rate.
+        * **Baseline Risk:** Ratio of the variant proliferation rate to normal *Wild-Type* ($a_{wt}=0.05$), calculated as $a / 0.05$.
+        * **Tumor Suppression (%):** Percentage reduction in final tumor diameter under *in silico* targeted therapy ($k_{drug}$): $\\frac{V_{untreated} - V_{treated}}{V_{untreated}} \\times 100\\%$.
+
+        **2. Scientific Limitations:**
+        * Proliferation ($a$) and drug inhibition ($k_{drug}$) constants are **hypothetical *in silico* parameters** calibrated from ClinVar pathogenicity tiers; *in vivo* tumor dynamics depend on tissue context, tumor microenvironment, and co-occurring mutations.
+        * The TCGA cohort comparison (`R² = 0.9937`) validates relative kinetic scaling rather than direct clinical prognosis, and this tool is strictly for educational/research simulation.
+        * **Expert Acknowledgment:** Refined based on methodological feedback from Dr. Kelvin Cesar De Andrade (*The TP53 Database*, National Cancer Institute — NIH/NCI).
+        """)
