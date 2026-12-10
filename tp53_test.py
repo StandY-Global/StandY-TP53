@@ -399,7 +399,7 @@ with tabs[1]:
   col3d_1, col3d_2 = st.columns([1.8, 1])
   with col3d_1:
     viewer_html = f"""
-        <script src="https://3dmol.org"></script>
+        <script src="https://cloudflare.com"></script>
         <div id="container-1tup" style="width: 100%; height: 480px; position: relative; border: 1px solid #ddd; border-radius: 8px;"></div>
         <script>
         let element = document.getElementById('container-1tup');
