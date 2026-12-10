@@ -400,7 +400,8 @@ with tabs[1]:
     import urllib.request
 
     url = "https://rcsb.org"
-    pdb_text = urllib.request.urlopen(url, timeout=10).read().decode("utf-8")
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    pdb_text = urllib.request.urlopen(req, timeout=15).read().decode("utf-8")
     p53_ca, dna_p, res_map = [], [], {}
     for line in pdb_text.splitlines():
       if line.startswith("ATOM  "):
@@ -482,8 +483,6 @@ with tabs[1]:
     else:
       st.warning(f"**Status:** {info_3d['ClinVar_Status']}")
     st.info(f"**Struktur Təsiri / Impact:** {info_3d['Impact']}")
-
-
 
 # TAB 2: REAL CODON-BY-CODON DNA SCANNER
 with tabs[2]:
