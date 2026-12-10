@@ -366,8 +366,7 @@ with tabs[0]:
         file_name=f"StandY_{selected_mut}_{months}Mo_Report.txt",
         mime="text/plain",
     )
-
-# TAB 1: REAL 3D PDB VIEWER (1TUP)
+# TAB 1: REAL 3D PDB VIEWER (1TUP - SERVER-SIDE REAL RCSB COORDINATES)
 with tabs[1]:
   st.subheader(
       "p53 Zülalının Real Rentgen-Kristal Strukturu (RCSB PDB: 1TUP)"
@@ -375,13 +374,13 @@ with tabs[1]:
       else "Real X-Ray Crystal Structure of p53-DNA Complex (RCSB PDB: 1TUP)"
   )
   st.write(
-      "Birbaşa RCSB Protein Data Bank (1TUP.pdb) faylından yüklənmiş real 3D"
-      " koordinatlar. Seçilən mutasiya nöqtəsi qırmızı kürə (sphere) ilə"
-      " işıqlandırılır."
+      "Birbaşa RCSB Protein Data Bank (1TUP.pdb) faylından yüklənmiş real"
+      " rentgen-kristal atom koordinatları. Seçilən mutasiya nöqtəsi qırmızı"
+      " kürə ilə işıqlandırılır."
       if is_az
       else (
-          "Loaded directly from RCSB Protein Data Bank (1TUP.pdb) experimental"
-          " coordinates. Selected residue is highlighted in red spheres."
+          "Real X-ray crystal coordinates parsed directly from RCSB Protein"
+          " Data Bank (1TUP.pdb). Selected residue is highlighted in red."
       )
   )
 
@@ -396,36 +395,95 @@ with tabs[1]:
   res_match = re.search(r"\d+", mut_3d)
   resi_num = int(res_match.group()) if res_match else 175
 
+  @st.cache_data
+  def load_real_1tup_coords():
+    import urllib.request
+
+    url = "https://rcsb.org"
+    pdb_text = urllib.request.urlopen(url, timeout=10).read().decode("utf-8")
+    p53_ca, dna_p, res_map = [], [], {}
+    for line in pdb_text.splitlines():
+      if line.startswith("ATOM  "):
+        atom = line[12:16].strip()
+        chain = line[21]
+        res_seq = int(line[22:26].strip())
+        x = float(line[30:38])
+        y = float(line[38:46])
+        z = float(line[46:54])
+        if chain == "B" and atom == "CA":
+          p53_ca.append((x, y, z, res_seq))
+          res_map[res_seq] = (x, y, z)
+        elif chain in ("E", "F") and atom == "P":
+          dna_p.append((x, y, z, chain))
+    return p53_ca, dna_p, res_map
+
   col3d_1, col3d_2 = st.columns([1.8, 1])
   with col3d_1:
-    viewer_html = f"""
-        <script src="https://cloudflare.com"></script>
-        <div id="container-1tup" style="width: 100%; height: 480px; position: relative; border: 1px solid #ddd; border-radius: 8px;"></div>
-        <script>
-        let element = document.getElementById('container-1tup');
-        let viewer = $3Dmol.createViewer(element, {{backgroundColor: 'white'}});
-        $3Dmol.download("pdb:1TUP", viewer, {{}}, function() {{
-            viewer.setStyle({{}}, {{cartoon: {{color: 'spectrum'}}}});
-            viewer.setStyle({{chain: ['E', 'F']}}, {{stick: {{colorscheme: 'greenCarbon'}}}});
-            viewer.addStyle({{chain: 'B', resi: {resi_num}}}, {{sphere: {{color: 'red', radius: 1.8}}}});
-            viewer.zoomTo({{chain: 'B', resi: {resi_num}}});
-            viewer.zoom(0.7);
-            viewer.render();
-        }});
-        </script>
-        """
-    components.html(viewer_html, height=500)
+    try:
+      import plotly.graph_objects as go
+
+      p53_ca, dna_p, res_map = load_real_1tup_coords()
+      fig_3d = go.Figure()
+      fig_3d.add_trace(
+          go.Scatter3d(
+              x=[p[0] for p in p53_ca],
+              y=[p[1] for p in p53_ca],
+              z=[p[2] for p in p53_ca],
+              mode="lines+markers",
+              name="p53 Core Domain (1TUP Chain B)",
+              line=dict(color="#2E86DE", width=5),
+              marker=dict(size=2, color="#2E86DE"),
+          )
+      )
+      for ch, col in [("E", "#10AC84"), ("F", "#1DD1A1")]:
+        pts = [p for p in dna_p if p[3] == ch]
+        fig_3d.add_trace(
+            go.Scatter3d(
+                x=[p[0] for p in pts],
+                y=[p[1] for p in pts],
+                z=[p[2] for p in pts],
+                mode="lines",
+                name=f"DNA Strand {ch} (1TUP)",
+                line=dict(color=col, width=5),
+            )
+        )
+      if resi_num in res_map:
+        mx, my, mz = res_map[resi_num]
+        fig_3d.add_trace(
+            go.Scatter3d(
+                x=[mx],
+                y=[my],
+                z=[mz],
+                mode="markers+text",
+                name=f"Mutated: {mut_3d}",
+                text=[f"{mut_3d} (Pos {resi_num})"],
+                textposition="top center",
+                marker=dict(size=12, color="#EE5253"),
+            )
+        )
+      fig_3d.update_layout(
+          height=480,
+          margin=dict(l=0, r=0, b=0, t=10),
+          scene=dict(
+              xaxis_title="X (Å)", yaxis_title="Y (Å)", zaxis_title="Z (Å)"
+          ),
+      )
+      st.plotly_chart(fig_3d, use_container_width=True)
+    except Exception as e:
+      st.error(f"RCSB PDB yükləmə xətası: {e}")
 
   with col3d_2:
     info_3d = df[df["Mutation"] == mut_3d].iloc[0]
     st.markdown(f"### Amin Turşusu Mövqeyi / Residue: `{resi_num}`")
     st.write(f"**Variant:** `{mut_3d}` (`{info_3d['cDNA']}`)")
-    st.write("**Mənbə / Source:** `RCSB PDB: 1TUP (Chain B — p53 Core Domain)`")
+    st.write("**Mənbə / Source:** `RCSB PDB: 1TUP (Real Cα & DNA P atoms)`")
     if "Pathogenic" in str(info_3d["ClinVar_Status"]):
       st.error(f"**Status:** {info_3d['ClinVar_Status']}")
     else:
       st.warning(f"**Status:** {info_3d['ClinVar_Status']}")
     st.info(f"**Struktur Təsiri / Impact:** {info_3d['Impact']}")
+
+
 
 # TAB 2: REAL CODON-BY-CODON DNA SCANNER
 with tabs[2]:
