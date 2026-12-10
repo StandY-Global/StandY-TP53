@@ -399,7 +399,8 @@ with tabs[1]:
   def load_real_1tup_coords():
     import urllib.request
 
-    pdb_url = "https://rcsb.org" + "1TUP.pdb"
+    pdb_url = pdb_url = "https://files." + "rcsb.org/download/1TUP.pdb"
+
     req = urllib.request.Request(pdb_url, headers={"User-Agent": "Mozilla/5.0"})
     pdb_text = urllib.request.urlopen(req, timeout=15).read().decode("utf-8")
     p53_ca, dna_p, res_map = [], [], {}
