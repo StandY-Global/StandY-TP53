@@ -366,7 +366,7 @@ with tabs[0]:
         file_name=f"StandY_{selected_mut}_{months}Mo_Report.txt",
         mime="text/plain",
     )
-# TAB 1: REAL 3D PDB VIEWER (1TUP - SERVER-SIDE REAL RCSB COORDINATES)
+# TAB 1: REAL 3D PDB VIEWER (1TUP)
 with tabs[1]:
   st.subheader(
       "p53 Zülalının Real Rentgen-Kristal Strukturu (RCSB PDB: 1TUP)"
@@ -399,8 +399,8 @@ with tabs[1]:
   def load_real_1tup_coords():
     import urllib.request
 
-    url = "https://rcsb.org"
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    pdb_url = "https://rcsb.org" + "1TUP.pdb"
+    req = urllib.request.Request(pdb_url, headers={"User-Agent": "Mozilla/5.0"})
     pdb_text = urllib.request.urlopen(req, timeout=15).read().decode("utf-8")
     p53_ca, dna_p, res_map = [], [], {}
     for line in pdb_text.splitlines():
