@@ -1,13 +1,14 @@
 import math
 import re
 import time
+import urllib.request
 import numpy as np
 import pandas as pd
+import plotly.graph_objects as go
 from sklearn.ensemble import RandomForestRegressor
-from sklearn.metrics import mean_absolute_error
-from sklearn.model_selection import cross_val_score
+from sklearn.metrics import mean_absolute_error, r2_score
+from sklearn.model_selection import KFold, cross_val_predict
 import streamlit as st
-import streamlit.components.v1 as components
 
 st.set_page_config(
     page_title="StandY | TP53 Tumor Growth Simulator",
@@ -93,6 +94,18 @@ CODON_TABLE = {
     "GGG": "G",
 }
 
+SILENT_VARIANTS = {"R213R", "P36P"}
+
+
+def is_silent_or_benign(mut_name, status_str):
+  return (
+      mut_name in SILENT_VARIANTS
+      or "Wild-Type" in mut_name
+      or "Benign" in status_str
+      or "Synonymous" in status_str
+  )
+
+
 if is_az:
   st.title("StandY: TP53 Gen Mutasiyaları və Qompertz Şiş Böyüməsi Simulyatoru")
   st.markdown(
@@ -135,6 +148,8 @@ with tabs[0]:
     )
     selected_mut = st.selectbox(lbl_mut, df["Mutation"].tolist(), index=8)
     row = df[df["Mutation"] == selected_mut].iloc[0]
+    status_str = str(row["ClinVar_Status"])
+    silent_or_wt = is_silent_or_benign(selected_mut, status_str)
 
     lbl_v0 = (
         "Başlanğıc Şiş Həcmi V0 (mm³):"
@@ -158,7 +173,7 @@ with tabs[0]:
     )
     therapy_on = st.checkbox(lbl_th, value=True)
     k_drug = 0.0
-    drug_valid = True
+    drug_valid = False
     drug_type = "None"
 
     if therapy_on:
@@ -169,13 +184,17 @@ with tabs[0]:
           lbl_ag,
           [
               "Y220C Selective Reactivator — Rezatapopt (k_drug = 0.22)",
-              "MDM2-p53 Interaction Inhibitor — Nutlin-3a (k_drug = 0.14)",
-              "Experimental p53 Refolding Agent — APR-246 (k_drug = 0.16)",
+              (
+                  "MDM2-p53 Inhibitor (TP53-WT Tumor Context) — Nutlin-3a"
+                  " (k_drug = 0.14)"
+              ),
+              "Experimental Missense Refolding Agent — APR-246 (k_drug = 0.16)",
           ],
       )
       if "Rezatapopt" in drug_type:
         if selected_mut == "Y220C":
           k_drug = 0.22
+          drug_valid = True
           st.success(
               "Bioloji Uyğunluq: Rezatapopt Y220C mutasiya cibini selektiv"
               " sabitləşdirir!"
@@ -186,8 +205,6 @@ with tabs[0]:
               )
           )
         else:
-          drug_valid = False
-          k_drug = 0.0
           st.warning(
               f"Bioloji Məhdudiyyət: Rezatapopt yalnız Y220C mutasiyası üçün"
               f" selektivdir ({selected_mut} üzərində effektiv deyil)."
@@ -199,19 +216,19 @@ with tabs[0]:
           )
       elif "MDM2" in drug_type:
         if "Wild-Type" in selected_mut:
-          k_drug = 0.14
-          st.success(
-              "Bioloji Uyğunluq: MDM2 inhibitorları funksional Wild-Type p53"
-              " zülalını aktivləşdirir."
+          st.info(
+              "Bioloji Qeyd: MDM2 inhibitorları (Nutlin-3a) sağlam toxumaya"
+              " yox, TP53-WT (mutasiyasız TP53 daşıyan) şiş hüceyrələrinə"
+              " təsir edir; normal bazada əlavə böyümə olmadığı üçün (a = 0)"
+              " həcm sabit qalır."
               if is_az
               else (
-                  "Biological Match: MDM2 inhibitors require intact Wild-Type"
-                  " p53 function."
+                  "Biological Note: MDM2 inhibitors target TP53-WT tumor cells"
+                  " rather than normal tissue; since baseline normal growth is"
+                  " a = 0, volume remains constant."
               )
           )
         else:
-          drug_valid = False
-          k_drug = 0.0
           st.warning(
               f"Bioloji Məhdudiyyət: MDM2 inhibitorları mutant TP53"
               f" ({selected_mut}) daşıyan şişlərdə təsir göstərmir."
@@ -222,20 +239,20 @@ with tabs[0]:
               )
           )
       else:
-        if "*" in selected_mut or "Wild-Type" in selected_mut:
-          drug_valid = False
-          k_drug = 0.0
+        if "*" in selected_mut or silent_or_wt:
           st.warning(
-              "Bioloji Məhdudiyyət: Zülal yenidən qatlanma (refolding) agenti"
-              " kəsilmiş (*) və ya normal zülala tətbiq edilmir."
+              "Bioloji Məhdudiyyət: APR-246 yalnız patogen missense"
+              " mutasiyalara tətbiq olunur (kəsilmiş *, səssiz və ya normal"
+              " variantlara aid deyil)."
               if is_az
               else (
-                  "Biological Constraint: Refolding agents do not apply to"
-                  " truncated (*) or Wild-Type p53."
+                  "Biological Constraint: APR-246 applies only to pathogenic"
+                  " missense variants (not nonsense *, silent, or Wild-Type)."
               )
           )
         else:
           k_drug = 0.16
+          drug_valid = True
           st.info(
               "Missense mutant p53 konformasiyasının qismən bərpası simulyasiya"
               " edilir."
@@ -250,30 +267,24 @@ with tabs[0]:
     st.write(
         f"**cDNA:** `{row['cDNA']}` | **Domen / Domain:** `{row['Domain']}`"
     )
-    status_str = str(row["ClinVar_Status"])
-    if "Pathogenic" in status_str:
+    if "Pathogenic" in status_str and not silent_or_wt:
       st.error(f"**ClinVar Status:** {status_str}")
-    elif "Benign" in status_str:
+    elif silent_or_wt:
       st.success(f"**ClinVar Status:** {status_str}")
     else:
-      st.warning(
-          f"**ClinVar Status:** {status_str} (Conflicting / Uncertain in"
-          " ClinVar)"
-      )
+      st.warning(f"**ClinVar Status:** {status_str}")
     st.info(f"**Bioloji Təsir / Impact:** {row['Impact']}")
 
   with col2:
     t = np.arange(0, months + 1)
     b = 0.15
-    a_mut = 0.0 if "Wild-Type" in selected_mut else float(row["Growth_Rate_a"])
-    a_norm = 0.0  # Sağlam toxuma şiş kimi böyümür (a_norm = 0)
-
+    a_mut = 0.0 if silent_or_wt else float(row["Growth_Rate_a"])
     v_mut = [
         v0 * math.exp((a_mut / b) * (1 - math.exp(-b * month))) for month in t
     ]
     v_norm = [v0 for _ in t]
 
-    if therapy_on and drug_valid and k_drug > 0:
+    if therapy_on and drug_valid and k_drug > 0 and a_mut > 0:
       a_treated = max(0.0, a_mut - k_drug)
       v_treated = [
           v0 * math.exp((a_treated / b) * (1 - math.exp(-b * month)))
@@ -294,11 +305,7 @@ with tabs[0]:
       )
       st.line_chart(chart_df, color=["#FF4B4B", "#1E90FF", "#00CC96"])
 
-      reduction = (
-          ((v_mut[-1] - v_treated[-1]) / v_mut[-1]) * 100
-          if v_mut[-1] > 0
-          else 0.0
-      )
+      reduction = ((v_mut[-1] - v_treated[-1]) / v_mut[-1]) * 100
       m1, m2, m3, m4 = st.columns(4)
       m1.metric(
           "Müalicəsiz Həcm" if is_az else "Untreated Volume",
@@ -353,8 +360,8 @@ with tabs[0]:
         f" Aliya Alisoy (Nakhchivan, Azerbaijan)\nSelected Variant:"
         f" {selected_mut} ({row['cDNA']})\nProtein Domain:"
         f" {row['Domain']}\nClinVar Status: {status_str}\nInitial Tumor Volume"
-        f" (V0): {v0:.1f} mm3\nDuration: {months} Months\nUntreated Final"
-        f" Volume: {v_mut[-1]:.1f} mm3\nHealthy Tissue Baseline (a=0):"
+        f" (V0): {v0:.1f} mm3\nDuration: {months} Months\nFinal Volume:"
+        f" {v_mut[-1]:.1f} mm3\nHealthy Tissue Baseline (a=0):"
         f" {v_norm[-1]:.1f} mm3\nVolume Fold-Change:"
         f" {v_mut[-1] / v0:.2f}x\n==========================================================\n"
     )
@@ -366,6 +373,7 @@ with tabs[0]:
         file_name=f"StandY_{selected_mut}_{months}Mo_Report.txt",
         mime="text/plain",
     )
+
 # TAB 1: REAL 3D PDB VIEWER (1TUP)
 with tabs[1]:
   st.subheader(
@@ -397,10 +405,7 @@ with tabs[1]:
 
   @st.cache_data
   def load_real_1tup_coords():
-    import urllib.request
-
-    pdb_url = pdb_url = "https://files." + "rcsb.org/download/1TUP.pdb"
-
+    pdb_url = "https://files." + "rcsb.org/download/1TUP.pdb"
     req = urllib.request.Request(pdb_url, headers={"User-Agent": "Mozilla/5.0"})
     pdb_text = urllib.request.urlopen(req, timeout=15).read().decode("utf-8")
     p53_ca, dna_p, res_map = [], [], {}
@@ -422,8 +427,6 @@ with tabs[1]:
   col3d_1, col3d_2 = st.columns([1.8, 1])
   with col3d_1:
     try:
-      import plotly.graph_objects as go
-
       p53_ca, dna_p, res_map = load_real_1tup_coords()
       fig_3d = go.Figure()
       fig_3d.add_trace(
@@ -485,7 +488,7 @@ with tabs[1]:
       st.warning(f"**Status:** {info_3d['ClinVar_Status']}")
     st.info(f"**Struktur Təsiri / Impact:** {info_3d['Impact']}")
 
-# TAB 2: REAL CODON-BY-CODON DNA SCANNER
+# TAB 2: REAL CODON-BY-CODON DNA SCANNER (WITH FASTA HEADER CLEANER)
 with tabs[2]:
   st.subheader(
       "Kodon-Kodon TP53 DNT Ardıcıllığı Mutasiya Skaneri (O(n))"
@@ -493,13 +496,13 @@ with tabs[2]:
       else "Codon-Level TP53 DNA Sequence Mutation Scanner (O(n))"
   )
   st.write(
-      "Daxil edilən DNT ardıcıllığı birbaşa referans WILD_TYPE_DNA (1182 bp,"
-      " 393 kodon) ilə müqayisə edilərək bütün nöqtə mutasiyaları tapılır."
+      "Daxil edilən DNT (və ya FASTA) ardıcıllığı referans WILD_TYPE_DNA (1182"
+      " bp, 393 kodon) ilə kodon-kodon müqayisə edilərək bütün nöqtə"
+      " mutasiyaları tapılır."
       if is_az
       else (
-          "Compares input coding DNA directly against reference WILD_TYPE_DNA"
-          " (1182 bp, 393 codons) in O(n) linear time to detect exact codon"
-          " substitutions."
+          "Compares input coding DNA/FASTA directly against reference"
+          " WILD_TYPE_DNA (1182 bp, 393 codons) in O(n) linear time."
       )
   )
 
@@ -516,28 +519,29 @@ with tabs[2]:
 
   wt_list = list(WILD_TYPE_DNA)
   if "R175H" in sample_choice:
-    wt_list[523] = "A"  # c.524G>A (Codon 175: CGC -> CAC)
+    wt_list[523] = "A"
     default_seq = "".join(wt_list)
   elif "R248Q" in sample_choice:
-    wt_list[742] = "A"  # c.743G>A (Codon 248: CGG -> CAG)
+    wt_list[742] = "A"
     default_seq = "".join(wt_list)
   elif "Wild-Type" in sample_choice:
     default_seq = WILD_TYPE_DNA
   else:
     default_seq = ""
 
-  user_dna = (
-      st.text_area(
-          "Kodlaşdırıcı DNT Ardıcıllığı (5' -> 3'):"
-          if is_az
-          else "Enter Coding DNA Sequence (5' -> 3'):",
-          value=default_seq,
-          height=140,
-      )
-      .upper()
-      .replace("\n", "")
-      .replace(" ", "")
+  raw_input = st.text_area(
+      "Kodlaşdırıcı DNT / FASTA Ardıcıllığı (5' -> 3'):"
+      if is_az
+      else "Enter Coding DNA / FASTA Sequence (5' -> 3'):",
+      value=default_seq,
+      height=140,
   )
+  cleaned_lines = [
+      line.strip()
+      for line in raw_input.splitlines()
+      if not line.strip().startswith(">")
+  ]
+  user_dna = "".join(cleaned_lines).upper().replace(" ", "")
 
   if st.button("Kodon Skanını Başlat" if is_az else "Run Codon Scan"):
     if len(user_dna) != len(WILD_TYPE_DNA):
@@ -584,16 +588,34 @@ with tabs[2]:
           match_row = df[df["Mutation"] == m_code]
           if not match_row.empty:
             r = match_row.iloc[0]
-            st.error(
-                f"Mutasiya Tapıldı: **TP53 {m_code}** (`{wt_c} -> {mut_c}`,"
-                f" {m_type}) | ClinVar: **{r['ClinVar_Status']}**"
-            )
+            r_status = str(r["ClinVar_Status"])
+            if is_silent_or_benign(m_code, r_status):
+              st.success(
+                  f"Xoşxassəli / Səssiz Variant: **TP53 {m_code}** (`{wt_c} ->"
+                  f" {mut_c}`, {m_type}) | ClinVar: **{r_status}**"
+              )
+            elif "Conflicting" in r_status or "Uncertain" in r_status:
+              st.warning(
+                  f"Mübahisəli Variant: **TP53 {m_code}** (`{wt_c} -> {mut_c}`,"
+                  f" {m_type}) | ClinVar: **{r_status}**"
+              )
+            else:
+              st.error(
+                  f"Patogen Mutasiya Tapıldı: **TP53 {m_code}** (`{wt_c} ->"
+                  f" {mut_c}`, {m_type}) | ClinVar: **{r_status}**"
+              )
             st.write(f"**Bioloji Təsir:** {r['Impact']}")
           else:
-            st.warning(
-                f"Dəyişiklik Tapıldı: **Kodon {pos}** (`{wt_c} -> {mut_c}` ->"
-                f" **{m_code}**, Növ: **{m_type}**)"
-            )
+            if m_type == "Synonymous (Silent)":
+              st.info(
+                  f"Səssiz Dəyişiklik: **Kodon {pos}** (`{wt_c} -> {mut_c}` ->"
+                  f" **{m_code}**, {m_type})"
+              )
+            else:
+              st.warning(
+                  f"Dəyişiklik Tapıldı: **Kodon {pos}** (`{wt_c} -> {mut_c}` ->"
+                  f" **{m_code}**, Növ: **{m_type}**)"
+              )
 
 # TAB 3: MULTI-VARIANT COMPARE & REAL NCI TP53 COHORT STATS
 with tabs[3]:
@@ -618,10 +640,11 @@ with tabs[3]:
     col_m = "Ay" if is_az else "Month"
     comp_data = {col_m: t_comp}
     for mut in selected_multi:
+      m_row = df[df["Mutation"] == mut].iloc[0]
       a_val = (
           0.0
-          if "Wild-Type" in mut
-          else float(df[df["Mutation"] == mut].iloc[0]["Growth_Rate_a"])
+          if is_silent_or_benign(mut, str(m_row["ClinVar_Status"]))
+          else float(m_row["Growth_Rate_a"])
       )
       comp_data[mut] = [
           v0_comp * math.exp((a_val / b_comp) * (1 - math.exp(-b_comp * m)))
@@ -636,16 +659,6 @@ with tabs[3]:
       "NCI 'The TP53 Database' Üzrə Real Klinik Mutasiya Tezlikləri"
       if is_az
       else "Real Somatic Hotspot Frequencies from NCI 'The TP53 Database'"
-  )
-  st.write(
-      "Aşağıdakı cədvəl əllə yazılmış proqnoz indeksini deyil, ABŞ Milli Xərçəng"
-      " İnstitutunun (NCI TP53 Database) real xərçəng pasiyentlərində qeydə"
-      " alınmış somatik mutasiya saylarını göstərir:"
-      if is_az
-      else (
-          "Displays published somatic tumor sample counts from the US National"
-          " Cancer Institute (NCI TP53 Database):"
-      )
   )
   nci_stats_df = pd.DataFrame({
       "Hotspot Variant": [
@@ -690,6 +703,10 @@ with tabs[3]:
       ],
   })
   st.dataframe(nci_stats_df, use_container_width=True)
+  st.caption(
+      "Mənbə / Source: US National Cancer Institute (NCI) — The TP53 Database"
+      " (Release R20/R21) | https://tp53." + "cancer.gov/"
+  )
 
 # TAB 4: FULL DATASET
 with tabs[4]:
@@ -700,7 +717,7 @@ with tabs[4]:
   )
   st.dataframe(df, use_container_width=True)
 
-# TAB 5: CS ENGINE (ML WITH CV & FIXED DP)
+# TAB 5: CS ENGINE (SHUFFLED 5-FOLD CV & CODON-AWARE DP ALIGNMENT)
 with tabs[5]:
   st.subheader(
       "Kompüter Elmləri Mühərriki: Maşın Öyrənməsi (CV) və Dinamik"
@@ -714,22 +731,46 @@ with tabs[5]:
   cs_col1, cs_col2 = st.columns(2)
 
   with cs_col1:
-    st.markdown("### 1. Random Forest Regressor (5-Fold Cross-Validated)")
-    df_ml = df.copy()
-    df_ml["Pos"] = df_ml["Mutation"].apply(
-        lambda x: int(re.search(r"\d+", x).group()) if re.search(r"\d+", x) else 1
-    )
-    df_ml["Is_DBD"] = (df_ml["Domain"] == "DNA-binding").astype(int)
-    df_ml["Is_Stop"] = df_ml["Mutation"].str.contains(r"\*").astype(int)
+    st.markdown("### 1. Random Forest Regressor (Shuffled 5-Fold CV)")
 
-    X = df_ml[["Pos", "Is_DBD", "Is_Stop"]]
-    y = df_ml["Growth_Rate_a"]
+    @st.cache_resource
+    def train_cached_rf(data_df):
+      df_ml = data_df.copy()
+      df_ml["Pos"] = df_ml["Mutation"].apply(
+          lambda x: (
+              int(re.search(r"\d+", x).group()) if re.search(r"\d+", x) else 1
+          )
+      )
+      df_ml["Is_DBD"] = (df_ml["Domain"] == "DNA-binding").astype(int)
+      df_ml["Is_Stop"] = df_ml["Mutation"].str.contains(r"\*").astype(int)
+      df_ml["Target_a"] = df_ml.apply(
+          lambda r: (
+              0.0
+              if is_silent_or_benign(
+                  str(r["Mutation"]), str(r["ClinVar_Status"])
+              )
+              else float(r["Growth_Rate_a"])
+          ),
+          axis=1,
+      )
+      X_mat = df_ml[["Pos", "Is_DBD", "Is_Stop"]]
+      y_vec = df_ml["Target_a"]
 
-    rf_model = RandomForestRegressor(
-        n_estimators=100, max_depth=4, random_state=42
-    )
-    cv_scores = cross_val_score(rf_model, X, y, cv=5, scoring="r2")
-    rf_model.fit(X, y)
+      kf = KFold(n_splits=5, shuffle=True, random_state=42)
+      base_rf = RandomForestRegressor(
+          n_estimators=100, max_depth=4, random_state=42
+      )
+      oof_preds = cross_val_predict(base_rf, X_mat, y_vec, cv=kf)
+      cv_r2 = r2_score(y_vec, oof_preds)
+      cv_mae = mean_absolute_error(y_vec, oof_preds)
+
+      final_rf = RandomForestRegressor(
+          n_estimators=100, max_depth=4, random_state=42
+      )
+      final_rf.fit(X_mat, y_vec)
+      return final_rf, cv_r2, cv_mae
+
+    rf_model, cv_r2_val, cv_mae_val = train_cached_rf(df)
 
     in_pos = st.number_input(
         "Amino Acid Position (1 - 393):", min_value=1, max_value=393, value=245
@@ -747,7 +788,6 @@ with tabs[5]:
     )
 
     if "Synonymous" in in_type:
-      pred_a = 0.0
       st.metric("Predicted Coefficient (a)", "0.000", "Benign / Silent (a = 0)")
     else:
       feat_vec = np.array([[
@@ -763,20 +803,20 @@ with tabs[5]:
       )
 
     st.caption(
-        "Model: Random Forest (100 Trees) | 5-Fold CV Mean R²:"
-        f" {np.mean(cv_scores):.3f} | Note: Trained on 30 curated tier values"
-        " for educational demonstration."
+        "Model: Random Forest (100 Trees, Shuffled 5-Fold CV) | OOF R²:"
+        f" {cv_r2_val:.3f} | OOF MAE: ±{cv_mae_val:.4f}"
     )
 
   with cs_col2:
     st.markdown("### 2. Dynamic Programming Fragment Alignment (O(m·n))")
     st.write(
-        "Qısa DNT oxunuşunu həm normal Wild-Type TP53 geni, həm də real"
-        " mutasiya motivləri ilə Levenshtein DP matrisi üzərindən müqayisə edir."
+        "Qısa DNT oxunuşunu WILD_TYPE_DNA üzərində ən yaxın pəncərə ilə"
+        " müqayisə edir və nukleotid fərqini birbaşa kodon cədvəli ilə təyin"
+        " edir."
         if is_az
         else (
-            "Aligns short sequencing reads against both Wild-Type TP53 and real"
-            " mutant motifs using Levenshtein DP distance."
+            "Finds best local window in WILD_TYPE_DNA via Levenshtein DP and"
+            " translates nucleotide mismatches directly via codon table."
         )
     )
 
@@ -804,51 +844,64 @@ with tabs[5]:
       return max(0.0, (1 - dp[m][n] / max(m, n)) * 100)
 
     if st.button("Run DP Alignment"):
-      t0 = time.perf_counter()
-      # First check best window in real WILD_TYPE_DNA
-      best_wt_sim = 0.0
       L = len(query_frag)
-      for start in range(max(1, len(WILD_TYPE_DNA) - L + 1)):
-        sim = dp_similarity(query_frag, WILD_TYPE_DNA[start : start + L])
-        if sim > best_wt_sim:
-          best_wt_sim = sim
-
-      # Build real mutant fragments directly from WILD_TYPE_DNA
-      real_mut_frags = {
-          "R175H (c.524G>A)": WILD_TYPE_DNA[515:533][:8]
-          + "A"
-          + WILD_TYPE_DNA[515:533][9:],
-          "R248W (c.742C>T)": WILD_TYPE_DNA[734:752][:7]
-          + "T"
-          + WILD_TYPE_DNA[734:752][8:],
-          "R248Q (c.743G>A)": WILD_TYPE_DNA[734:752][:8]
-          + "A"
-          + WILD_TYPE_DNA[734:752][9:],
-          "R273C (c.817C>T)": WILD_TYPE_DNA[809:827][:7]
-          + "T"
-          + WILD_TYPE_DNA[809:827][8:],
-          "R273H (c.818G>A)": WILD_TYPE_DNA[809:827][:8]
-          + "A"
-          + WILD_TYPE_DNA[809:827][9:],
-      }
-      best_mut, best_mut_sim = "None", 0.0
-      for m_name, m_seq in real_mut_frags.items():
-        sim = dp_similarity(query_frag, m_seq)
-        if sim > best_mut_sim:
-          best_mut_sim, best_mut = sim, m_name
-
-      elapsed_ms = (time.perf_counter() - t0) * 1000
-      if best_wt_sim >= best_mut_sim:
-        st.success(
-            f"Best Match: **Normal Wild-Type TP53** ({best_wt_sim:.1f}% DP"
-            " Similarity)"
+      if L < 10:
+        st.warning(
+            "Ən azı 10 nukleotidlik fraqment daxil edin."
+            if is_az
+            else "Please enter at least 10 nucleotides."
         )
       else:
-        st.error(
-            f"Best Match: **{best_mut}** ({best_mut_sim:.1f}% DP Similarity vs"
-            f" {best_wt_sim:.1f}% Wild-Type)"
+        t0 = time.perf_counter()
+        best_sim, best_start = 0.0, 0
+        for start in range(max(1, len(WILD_TYPE_DNA) - L + 1)):
+          sim = dp_similarity(query_frag, WILD_TYPE_DNA[start : start + L])
+          if sim > best_sim:
+            best_sim, best_start = sim, start
+        elapsed_ms = (time.perf_counter() - t0) * 1000
+
+        if best_sim < 75.0:
+          st.warning(
+              f"Uyğunluq tapılmadı (Maksimum oxşarlıq: {best_sim:.1f}% < 75%"
+              " həddi)."
+              if is_az
+              else f"No reliable match found (Max similarity: {best_sim:.1f}% < 75% threshold)."
+          )
+        else:
+          wt_win = WILD_TYPE_DNA[best_start : best_start + L]
+          if wt_win == query_frag:
+            st.success(
+                f"Nəticə: **100% Normal Wild-Type TP53** (Mövqe / Position:"
+                f" {best_start + 1}–{best_start + L} bp)"
+            )
+          elif len(wt_win) == len(query_frag):
+            detected_codons = []
+            for offset in range(L):
+              if wt_win[offset] != query_frag[offset]:
+                abs_idx = best_start + offset
+                c_idx = abs_idx // 3
+                c_start = c_idx * 3
+                wt_c = WILD_TYPE_DNA[c_start : c_start + 3]
+                mut_c_list = list(wt_c)
+                mut_c_list[abs_idx % 3] = query_frag[offset]
+                mut_c = "".join(mut_c_list)
+                wt_aa = CODON_TABLE.get(wt_c, "?")
+                mut_aa = CODON_TABLE.get(mut_c, "?")
+                detected_codons.append(
+                    f"**{wt_aa}{c_idx + 1}{mut_aa}** (`{wt_c}->{mut_c}`)"
+                )
+            st.error(
+                f"Mutasiya Aşkarlandı ({best_sim:.1f}% lokal oxşarlıq):"
+                f" {', '.join(detected_codons)}"
+            )
+          else:
+            st.info(
+                "İndel / Sürüşmə (Frameshift) fərqi aşkarlandı (Oxşarlıq:"
+                f" {best_sim:.1f}%)."
+            )
+        st.info(
+            f"Execution Time: **{elapsed_ms:.2f} ms** | Complexity: **O(m·n)**"
         )
-      st.info(f"Execution Time: **{elapsed_ms:.2f} ms** | Complexity: **O(m·n)**")
 
 st.divider()
 with st.expander(
@@ -859,22 +912,22 @@ with st.expander(
   if is_az:
     st.markdown("""
         **1. Riyazi Model və Metrikaların Tərifi:**
-        * **Qompertz Həcm Tənliyi:** $V(t) = V_0 \\cdot \\exp\\left(\\frac{a}{b}(1 - e^{-bt})\\right)$, burada $V(t)$ şişin **həcmini (`mm³`)**, $V_0$ başlanğıc həcmi, $b=0.15$ təbii məhdudlaşdırıcı əmsalı, $a$ isə hipotetik böyümə əmsalını ifadə edir (sağlam toxuma üçün $a_{norm} = 0$).
+        * **Qompertz Həcm Tənliyi:** $V(t) = V_0 \\cdot \\exp\\left(\\frac{a}{b}(1 - e^{-bt})\\right)$, burada $V(t)$ şişin **həcmini (`mm³`)**, $V_0$ başlanğıc həcmi, $b=0.15$ təbii məhdudlaşdırıcı əmsalı, $a$ isə hipotetik böyümə əmsalını ifadə edir (sağlam toxuma və səssiz variantlar üçün $a = 0$).
         * **Şişin Ləngidilməsi (Suppression %):** Bioloji uyğun hədəfli inhibitor ($k_{drug}$) tətbiq edildikdə son şiş həcminin azalma faizi: $\\frac{V_{untreated} - V_{treated}}{V_{untreated}} \\times 100\\%$.
 
         **2. Elmi Məhdudiyyətlər (Scientific Limitations):**
         * Böyümə ($a$) və dərman inhibisiya ($k_{drug}$) əmsalları elmi ədəbiyyata əsaslanan **hipotetik *in silico* parametrlərdir**; real pasiyentlərdə şiş böyüməsi toxuma mikro-mühitindən və yanaşı mutasiyalardan asılıdır.
-        * Maşın öyrənməsi modulu 30 variantlıq tədris cədvəli üzərində 5-qat çarpaz validasiya (*Cross-Validation*) ilə nümayiş etdirilir və birbaşa klinik diaqnoz vasitəsi deyil.
+        * Maşın öyrənməsi modulu 30 variantlıq tədris cədvəli üzərində qarışdırılmış 5-qat çarpaz validasiya (*Shuffled 5-Fold CV*) ilə qiymətləndirilir və birbaşa klinik diaqnoz vasitəsi deyil.
         * **Elmi Məsləhətçilər:** NIH/NCI (*The TP53 Database*) tədqiqatçısı Dr. Kelvin Cesar De Andrade və AMEA Molekulyar Biologiya və Biotexnologiyalar İnstitutunun bioinformatiki Süleyman Hacızadənin tövsiyələri əsasında təkmilləşdirilmişdir.
         """)
   else:
     st.markdown("""
         **1. Mathematical Model & Metric Definitions:**
-        * **Gompertz Volume Equation:** $V(t) = V_0 \\cdot \\exp\\left(\\frac{a}{b}(1 - e^{-bt})\\right)$, where $V(t)$ denotes tumor **volume (`mm³`)**, $V_0$ is initial volume, $b=0.15$ is the deceleration constant, and $a$ is the hypothetical proliferation rate ($a_{norm} = 0$ for healthy tissue).
+        * **Gompertz Volume Equation:** $V(t) = V_0 \\cdot \\exp\\left(\\frac{a}{b}(1 - e^{-bt})\\right)$, where $V(t)$ denotes tumor **volume (`mm³`)**, $V_0$ is initial volume, $b=0.15$ is the deceleration constant, and $a$ is the hypothetical proliferation rate ($a = 0$ for healthy tissue and silent variants).
         * **Volume Suppression (%):** Percentage reduction in final tumor volume under biologically matched targeted therapy ($k_{drug}$): $\\frac{V_{untreated} - V_{treated}}{V_{untreated}} \\times 100\\%$.
 
         **2. Scientific Limitations:**
         * Proliferation ($a$) and drug inhibition ($k_{drug}$) constants are **hypothetical *in silico* parameters**; *in vivo* tumor dynamics depend on tissue microenvironment and co-occurring mutations.
-        * The Random Forest module is evaluated with 5-fold cross-validation on the 30-variant educational dataset and is strictly for research/educational simulation rather than clinical diagnosis.
+        * The Random Forest module is evaluated with shuffled 5-fold cross-validation on the 30-variant educational dataset and is strictly for research/educational simulation rather than clinical diagnosis.
         * **Scientific Acknowledgments:** Refined based on methodological feedback from Dr. Kelvin Cesar De Andrade (NIH/NCI *The TP53 Database*) and Suleiman Hajizadeh (Institute of Molecular Biology and Biotechnologies, ANAS).
         """)
